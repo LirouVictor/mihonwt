@@ -315,14 +315,14 @@ class MangaViewModel(
     }
         // Composition would otherwise build these on first read, on the main thread, for every new state
         .onEach {
-            it.processedChapters
-            it.chapterListItems
-            it.isAnySelected
-            it.selectedChapters
-            it.hasUnreadChapters
-            it.hasReadChapters
-            it.missingChapterCount
-            it.visibleChapterCount
+            val _ = it.processedChapters
+            val _ = it.chapterListItems
+            val _ = it.isAnySelected
+            val _ = it.selectedChapters
+            val _ = it.hasUnreadChapters
+            val _ = it.hasReadChapters
+            val _ = it.missingChapterCount
+            val _ = it.visibleChapterCount
         }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State.Loading)
@@ -354,8 +354,8 @@ class MangaViewModel(
                 fetchAllFromSource(
                     manga = manga,
                     manualFetch = false,
-                    fetchDetails = needRefreshInfo,
-                    fetchChapters = needRefreshChapter,
+                    updateDetails = needRefreshInfo,
+                    updateChapters = needRefreshChapter,
                 )
                 isRefreshingData.value = false
             }
@@ -368,8 +368,8 @@ class MangaViewModel(
             fetchAllFromSource(
                 manga = getMangaAndChapters.awaitManga(mangaId),
                 manualFetch = manualFetch,
-                fetchDetails = true,
-                fetchChapters = true,
+                updateDetails = true,
+                updateChapters = true,
             )
             isRefreshingData.value = false
         }
@@ -378,15 +378,15 @@ class MangaViewModel(
     private suspend fun fetchAllFromSource(
         manga: Manga,
         manualFetch: Boolean,
-        fetchDetails: Boolean,
-        fetchChapters: Boolean,
+        updateDetails: Boolean,
+        updateChapters: Boolean,
     ) {
         try {
             val update = updateMangaFromRemote(
                 source = sourceManager.getOrStub(manga.source),
                 manga = manga,
-                fetchDetails = fetchDetails,
-                fetchChapters = fetchChapters,
+                updateDetails = updateDetails,
+                updateChapters = updateChapters,
                 manualFetch = manualFetch,
             )
                 .getOrThrow()
@@ -823,7 +823,7 @@ class MangaViewModel(
         viewModelScope.launch {
             // The read state is written even if the screen closes, the tracking prompt isn't
             appScope.launch {
-                setReadStatus.await(
+                val _ = setReadStatus.await(
                     read = read,
                     chapters = chapters.toTypedArray(),
                 )
