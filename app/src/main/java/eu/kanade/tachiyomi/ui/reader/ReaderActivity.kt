@@ -134,8 +134,8 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.wt.WTMR
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
-import tachiyomi.presentation.core.i18n.stringResource as composeStringResource
 import kotlin.time.Duration.Companion.seconds
+import tachiyomi.presentation.core.i18n.stringResource as composeStringResource
 
 class ReaderActivity : BaseActivity() {
 
