@@ -62,7 +62,7 @@ internal class DownloadPageLoader(
         return files.mapIndexed { index, file ->
             ReaderPage(index) { file.openInputStream() }.apply {
                 status = Page.State.Ready
-                translationKey = page.uri?.let { UniFile.fromUri(context, it)?.name }
+                translationKey = file.name
                 translation = translationKey?.let(translations::forPage)
             }
         }

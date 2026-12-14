@@ -55,5 +55,9 @@ class ScanlatorCoverageTest {
     }
 
     private fun chapter(id: Long, number: Double, scanlator: String?) =
-        Chapter.create().copy(id = id, chapterNumber = number, scanlator = scanlator)
+        Chapter.create().copy(
+            id = id,
+            number = if (number < 0) Chapter.NAN else number.toString(),
+            scanlators = listOfNotNull(scanlator),
+        )
 }
