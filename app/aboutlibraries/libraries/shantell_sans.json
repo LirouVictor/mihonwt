@@ -1,0 +1,20 @@
+{
+  "uniqueId": "com.github.arrowtype:shantell-sans",
+  "name": "Shantell Sans",
+  "description": "Font of the translated text in the reader, as its Bold weight.",
+  "website": "https://github.com/arrowtype/shantell-sans",
+  "developers": [
+    {
+      "name": "Shantell Martin"
+    },
+    {
+      "name": "Arrow Type"
+    },
+    {
+      "name": "Anya Danilova"
+    }
+  ],
+  "licenses": [
+    "OFL-1.1"
+  ]
+}

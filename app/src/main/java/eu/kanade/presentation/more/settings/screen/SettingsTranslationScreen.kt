@@ -17,6 +17,7 @@ import mihon.app.di.appGraph
 import tachiyomi.domain.translation.BubbleFinder
 import tachiyomi.domain.translation.OcrEngine
 import tachiyomi.domain.translation.TargetLanguage
+import tachiyomi.domain.translation.TranslationFont
 import tachiyomi.domain.translation.TranslationPreferences
 import tachiyomi.domain.translation.TranslationService
 import tachiyomi.i18n.wt.WTMR
@@ -190,6 +191,12 @@ data object SettingsTranslationScreen : SearchableSettings {
             Preference.PreferenceGroup(
                 title = stringResource(WTMR.strings.pref_group_reader),
                 preferenceItems = listOf(
+                    Preference.PreferenceItem.ListPreference(
+                        preference = translationPreferences.font,
+                        entries = TranslationFont.entries.associateWith { it.displayName },
+                        title = stringResource(WTMR.strings.pref_translation_font),
+                        subtitle = stringResource(WTMR.strings.pref_translation_font_summary),
+                    ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = translationPreferences.tapToReveal,
                         title = stringResource(WTMR.strings.pref_tap_to_reveal),

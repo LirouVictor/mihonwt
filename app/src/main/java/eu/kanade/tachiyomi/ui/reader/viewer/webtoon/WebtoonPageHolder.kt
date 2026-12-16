@@ -210,6 +210,7 @@ class WebtoonPageHolder(
                     TranslationRenderer(
                         context,
                         viewer.simpleLongStrip.page.processStripTranslation(translation),
+                        context.appGraph.translationPreferences.font.get(),
                         context.appGraph.translationPreferences.tapToReveal.get(),
                         context.appGraph.translationPreferences.shortHyphenation.get(),
                     )

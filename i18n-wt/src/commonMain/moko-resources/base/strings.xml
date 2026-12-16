@@ -86,6 +86,8 @@
     <string name="pref_review_service_groq_summary">Groq reviews the text only, as its models can\'t see the pages. Uses the Groq key and model below.</string>
     <string name="pref_review_with_images">Send the pages to Gemini</string>
     <string name="pref_review_with_images_summary">With the page images, Gemini also fixes sound effects and text OCR garbled. Without them, it reviews from context alone, which fixed the same words in speech bubbles in tests.</string>
+    <string name="pref_translation_font">Font</string>
+    <string name="pref_translation_font_summary">%1$s. Applies to pages opened after the change.</string>
     <string name="pref_tap_to_reveal">Translate only the tapped bubble</string>
     <string name="pref_short_hyphenation">Hyphenate more words</string>
     <string name="pref_short_hyphenation_summary">Lets a word too wide for its bubble break with only two letters on a side, as “CA-RAMBA”, when that makes the text much larger. Applies to pages opened after the change.</string>

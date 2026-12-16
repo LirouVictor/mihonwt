@@ -178,6 +178,7 @@ class PagerPageHolder(
                     TranslationRenderer(
                         context,
                         shown,
+                        preferences.font.get(),
                         preferences.tapToReveal.get(),
                         preferences.shortHyphenation.get(),
                     )

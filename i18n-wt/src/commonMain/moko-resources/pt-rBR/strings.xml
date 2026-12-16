@@ -86,6 +86,8 @@
     <string name="pref_review_service_groq_summary">O Groq revisa só o texto, porque os modelos dele não veem as páginas. Usa a chave e o modelo do Groq abaixo.</string>
     <string name="pref_review_with_images">Enviar as páginas ao Gemini</string>
     <string name="pref_review_with_images_summary">Com as imagens das páginas, o Gemini também corrige onomatopeias e texto que o OCR leu como lixo. Sem elas, revisa só pelo contexto, que nos testes corrigiu as mesmas palavras dos balões.</string>
+    <string name="pref_translation_font">Fonte</string>
+    <string name="pref_translation_font_summary">%1$s. Vale para as páginas abertas depois da mudança.</string>
     <string name="pref_tap_to_reveal">Traduzir só o balão tocado</string>
     <string name="pref_short_hyphenation">Dividir mais palavras com hífen</string>
     <string name="pref_short_hyphenation_summary">Deixa uma palavra larga demais para o balão se dividir com só duas letras de um lado, como “CA-RAMBA”, quando isso deixa o texto bem maior. Vale para as páginas abertas depois da mudança.</string>

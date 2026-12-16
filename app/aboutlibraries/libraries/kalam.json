@@ -1,0 +1,14 @@
+{
+  "uniqueId": "com.github.itfoundry:kalam",
+  "name": "Kalam",
+  "description": "Font of the translated text in the reader.",
+  "website": "https://github.com/itfoundry/kalam",
+  "developers": [
+    {
+      "name": "Indian Type Foundry"
+    }
+  ],
+  "licenses": [
+    "OFL-1.1"
+  ]
+}

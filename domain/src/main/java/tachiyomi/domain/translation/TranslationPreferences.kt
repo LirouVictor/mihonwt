@@ -82,6 +82,8 @@ class TranslationPreferences(
     /** Whether the reader keeps the original lettering and shows a bubble's translation only when it is tapped. */
     val tapToReveal: Preference<Boolean> = preferenceStore.getBoolean("translation_tap_to_reveal", false)
 
+    val font: Preference<TranslationFont> = preferenceStore.getEnum("translation_font", TranslationFont.KALAM)
+
     /** Whether words may be hyphenated with only two letters on a side, as "CA-RAMBA", for larger text. */
     val shortHyphenation: Preference<Boolean> = preferenceStore.getBoolean("translation_short_hyphenation", false)
 }
@@ -96,6 +98,14 @@ enum class OcrEngine {
 
     /** ML Kit's lines with the text of each bubble read again by Baberu, a model trained on manga lettering. */
     BABERU,
+}
+
+/** Typeface of the translated text in the reader, with its [displayName]. */
+enum class TranslationFont(val displayName: String) {
+    KALAM("Kalam Bold"),
+    SHANTELL_SANS("Shantell Sans Bold"),
+    BANGERS("Bangers"),
+    COMIC_NEUE("Comic Neue Bold"),
 }
 
 /** What groups the text OCR read into bubbles. */

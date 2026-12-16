@@ -21,6 +21,7 @@ import eu.kanade.translation.model.TranslationBlock
 import eu.kanade.translation.model.isInCapitals
 import eu.kanade.translation.model.joinLines
 import eu.kanade.translation.model.untilted
+import tachiyomi.domain.translation.TranslationFont
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -39,6 +40,7 @@ import kotlin.math.sin
 class TranslationRenderer(
     context: Context,
     translation: PageTranslation,
+    font: TranslationFont,
     var onTap: Boolean = false,
     shortHyphenation: Boolean = false,
 ) {
@@ -60,7 +62,13 @@ class TranslationRenderer(
 
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.BLACK
-        typeface = ResourcesCompat.getFont(context, R.font.comic_neue_bold)
+        val fontRes = when (font) {
+            TranslationFont.KALAM -> R.font.kalam_bold
+            TranslationFont.SHANTELL_SANS -> R.font.shantell_sans_bold
+            TranslationFont.BANGERS -> R.font.bangers
+            TranslationFont.COMIC_NEUE -> R.font.comic_neue_bold
+        }
+        typeface = ResourcesCompat.getFont(context, fontRes)
         // Hyphenation and capitals follow the language's rules
         textLocale = Locale.forLanguageTag(translation.language)
     }
@@ -70,6 +78,14 @@ class TranslationRenderer(
         textPaint.textSize = 100f
         textPaint.getTextBounds("H", 0, 1, bounds)
         bounds.height() / 100f
+    }
+
+    /**
+     * Space added below each line as a share of the text size, so lines of every font stand as far apart for letters
+     * of the same height. Kalam's ascent and descent, sized for Devanagari, would otherwise spread its lines far apart.
+     */
+    private val lineSpacingShare = textPaint.fontMetrics.let { metrics ->
+        LINE_HEIGHT_PER_CAP_HEIGHT * capHeightRatio - (metrics.descent - metrics.ascent) / textPaint.textSize
     }
 
     private val blocks = translation.blocks
@@ -342,7 +358,7 @@ class TranslationRenderer(
         hyphenate: Boolean,
     ): ShapedText? {
         textPaint.textSize = size
-        val lineHeight = textPaint.fontMetricsInt.let { it.descent - it.ascent }.toFloat()
+        val lineHeight = textPaint.fontMetricsInt.let { it.descent - it.ascent } + size * lineSpacingShare
         val margin = size * BUBBLE_MARGIN
         val maxLines = ((bottom - top - 2 * margin) / lineHeight).toInt()
         for (lines in 1..maxLines) {
@@ -536,6 +552,7 @@ class TranslationRenderer(
         return StaticLayout.Builder.obtain(text, 0, text.length, TextPaint(textPaint), width.coerceAtLeast(1))
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setIncludePad(false)
+            .setLineSpacing(size * lineSpacingShare, 1f)
             .setIndents(leftIndents, rightIndents)
             .apply {
                 if (hyphenate) {
@@ -620,6 +637,9 @@ class TranslationRenderer(
 
         /** Width of the white outline around text outside a bubble, as a share of the text size. */
         const val OUTLINE_WIDTH = 0.2f
+
+        /** Distance between lines for capitals of height 1: Comic Neue's own, so its text keeps its spacing. */
+        const val LINE_HEIGHT_PER_CAP_HEIGHT = 1.72f
 
         /**
          * Splits words where a line can break without hyphenation. Not after hyphens: the line breaker kept
