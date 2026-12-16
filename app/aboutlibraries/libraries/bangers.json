@@ -1,0 +1,14 @@
+{
+  "uniqueId": "com.github.googlefonts:bangers",
+  "name": "Bangers",
+  "description": "Font of the translated text in the reader.",
+  "website": "https://github.com/googlefonts/bangers",
+  "developers": [
+    {
+      "name": "Vernon Adams"
+    }
+  ],
+  "licenses": [
+    "OFL-1.1"
+  ]
+}
