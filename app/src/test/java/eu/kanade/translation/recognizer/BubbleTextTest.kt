@@ -96,12 +96,31 @@ class BubbleTextTest {
 
     @Test
     fun `detections keep text boxes sure enough and drop whole bubbles`() {
+        fun row(objectScore: Float, vararg labelScores: Float) =
+            floatArrayOf(5f, 5f, 10f, 10f, objectScore) + labelScores
         val boxes = textBoxes(
-            labels = longArrayOf(0, 1, 1, 2, 2),
-            boxes = Array(5) { floatArrayOf(0f, 0f, 10f, 10f) },
-            scores = floatArrayOf(0.9f, 0.9f, 0.2f, 0.4f, 0.6f),
+            rows = arrayOf(
+                row(0.9f, 0.8f, 0.1f, 0.1f),
+                row(0.9f, 0.1f, 0.8f, 0.1f),
+                row(0.5f, 0.1f, 0.6f, 0.1f),
+            ),
+            pageScale = 2f,
         )
-        assertEquals(2, boxes.size)
+        assertEquals(listOf(listOf(0f, 0f, 20f, 20f)), boxes.map { listOf(it.left, it.top, it.right, it.bottom) })
+    }
+
+    @Test
+    fun `of detections over the same text only the surest is kept`() {
+        val boxes = textBoxes(
+            rows = arrayOf(
+                floatArrayOf(5f, 5f, 10f, 10f, 0.6f, 0f, 0.9f, 0f),
+                floatArrayOf(6f, 5f, 10f, 10f, 0.9f, 0f, 0.9f, 0f),
+                floatArrayOf(6f, 5f, 10f, 10f, 0.9f, 0f, 0f, 0.9f),
+                floatArrayOf(50f, 5f, 10f, 10f, 0.9f, 0f, 0.9f, 0f),
+            ),
+            pageScale = 1f,
+        )
+        assertEquals(listOf(1f, 45f, 1f), boxes.map { it.left })
     }
 
     @Test
