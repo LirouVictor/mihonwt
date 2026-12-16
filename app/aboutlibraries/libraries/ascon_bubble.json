@@ -1,0 +1,15 @@
+{
+  "uniqueId": "huggingface.co:drmzero:ascon-bubble",
+  "artifactVersion": "9a9c036",
+  "name": "Ascon bubble detector",
+  "description": "Model that finds speech bubbles and captions for translation, bundled with the app. Taught from ogkalu's comic-text-and-bubble-detector (Apache-2.0).",
+  "website": "https://huggingface.co/drmzero/ascon-bubble",
+  "developers": [
+    {
+      "name": "drmzero"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

@@ -125,8 +125,9 @@ MihonWT builds like Mihon: `./gradlew assembleRelease` with JDK 21 and the Andro
 * [Mihon](https://github.com/mihonapp/mihon), the app this fork is built on, by Javier Tomás and the Mihon Open Source
   Project.
 * [TachiyomiAT](https://github.com/mannu691/TachiyomiAT), where the translation module started.
-* [comic-text-and-bubble-detector](https://huggingface.co/ogkalu/comic-text-and-bubble-detector) by ogkalu
-  (Apache-2.0), the bundled bubble detector, run with [ONNX Runtime](https://onnxruntime.ai/).
+* [ascon-bubble](https://huggingface.co/drmzero/ascon-bubble) by drmzero (Apache-2.0), the bundled bubble detector,
+  taught from [comic-text-and-bubble-detector](https://huggingface.co/ogkalu/comic-text-and-bubble-detector) by ogkalu
+  (Apache-2.0), run with [ONNX Runtime](https://onnxruntime.ai/).
 * [Comic Neue](https://github.com/crozynski/comicneue) (SIL Open Font License), the font of the translations.
 * [SCOWL](http://wordlist.aspell.net/) word lists, used to fix OCR mistakes.
 * [ML Kit](https://developers.google.com/ml-kit) text recognition and translation.

@@ -91,20 +91,42 @@ internal fun List<Float>.median(): Float? = sorted().getOrNull(size / 2)
 class TextBox(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
 /**
- * Returns the text boxes among a detector's [boxes], given as left, top, right, bottom, with their [labels] and
- * [scores]: text in a bubble, or text outside one when the detector is surer, as it then also takes art for text.
- * Boxes around whole bubbles are left out, as the text inside them is found on its own.
+ * Returns the text boxes among a detector's [rows], each a box's centre x, centre y, width and height on the
+ * detector's input, the chance that it holds something, then the scores of a whole bubble, text in a bubble and text
+ * outside one. Boxes are scaled back to the page by [pageScale], the page's size over the input's. Boxes around whole
+ * bubbles are left out, as the text inside them is found on its own, and of boxes of one kind that cover the same
+ * text only the surest is kept.
  */
-fun textBoxes(labels: LongArray, boxes: Array<FloatArray>, scores: FloatArray): List<TextBox> {
-    return labels.indices.mapNotNull { i ->
-        val minScore = when (labels[i]) {
-            LABEL_TEXT_IN_BUBBLE -> MIN_TEXT_IN_BUBBLE_SCORE
-            LABEL_TEXT_OUTSIDE_BUBBLE -> MIN_TEXT_OUTSIDE_BUBBLE_SCORE
-            else -> return@mapNotNull null
-        }
-        val (left, top, right, bottom) = boxes[i].toList()
-        TextBox(left, top, right, bottom).takeIf { scores[i] >= minScore && right > left && bottom > top }
+fun textBoxes(rows: Array<FloatArray>, pageScale: Float): List<TextBox> {
+    val found = rows.mapNotNull { row ->
+        val label = (LABEL_BUBBLE..LABEL_TEXT_OUTSIDE_BUBBLE).maxBy { row[FIRST_LABEL_SCORE + it] }
+        val score = row[OBJECT_SCORE] * row[FIRST_LABEL_SCORE + label]
+        if (label == LABEL_BUBBLE || score < MIN_TEXT_SCORE) return@mapNotNull null
+        val (centerX, centerY, width, height) = row.toList()
+        val box = TextBox(
+            left = (centerX - width / 2) * pageScale,
+            top = (centerY - height / 2) * pageScale,
+            right = (centerX + width / 2) * pageScale,
+            bottom = (centerY + height / 2) * pageScale,
+        )
+        Triple(label, score, box).takeIf { width > 0 && height > 0 }
     }
+    return found.groupBy { it.first }.values.flatMap { ofLabel ->
+        val kept = mutableListOf<TextBox>()
+        ofLabel.sortedByDescending { it.second }.forEach { (_, _, box) ->
+            if (kept.none { it.overlapShare(box) >= MAX_SAME_TEXT_OVERLAP }) kept.add(box)
+        }
+        kept
+    }
+}
+
+/** The area this box shares with [other], over the area the two cover together. */
+private fun TextBox.overlapShare(other: TextBox): Float {
+    val width = (min(right, other.right) - max(left, other.left)).coerceAtLeast(0f)
+    val height = (min(bottom, other.bottom) - max(top, other.top)).coerceAtLeast(0f)
+    val shared = width * height
+    val area = (right - left) * (bottom - top) + (other.right - other.left) * (other.bottom - other.top)
+    return shared / (area - shared)
 }
 
 /**
@@ -313,10 +335,13 @@ private const val FALLBACK_LINES = 3f
 
 private const val MIN_WORD_SHARE_IN_BOX = 0.5f
 
-private const val LABEL_TEXT_IN_BUBBLE = 1L
-private const val LABEL_TEXT_OUTSIDE_BUBBLE = 2L
-private const val MIN_TEXT_IN_BUBBLE_SCORE = 0.3f
-private const val MIN_TEXT_OUTSIDE_BUBBLE_SCORE = 0.5f
+private const val OBJECT_SCORE = 4
+private const val FIRST_LABEL_SCORE = 5
+private const val LABEL_BUBBLE = 0
+private const val LABEL_TEXT_IN_BUBBLE = 1
+private const val LABEL_TEXT_OUTSIDE_BUBBLE = 2
+private const val MIN_TEXT_SCORE = 0.4f
+private const val MAX_SAME_TEXT_OVERLAP = 0.5f
 
 private const val MIN_LETTERS_TO_TRIM = 3
 private const val MAX_LETTER_HEIGHT = 1.4f
