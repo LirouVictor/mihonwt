@@ -6,7 +6,7 @@
     <string name="action_translate_chapter">Traduzir capítulo</string>
     <string name="action_delete_translation">Excluir tradução</string>
     <string name="translation_failed">Não foi possível traduzir %1$s: %2$s</string>
-    <string name="translation_times">Traduzido com %1$s em %2$.1f s.\nLeitura das páginas: %3$.1f s decorridos. Soma por página: abrir imagens %4$.1f s, OCR com %8$s %5$.1f s, detector de balões %6$.1f s, achar balões %7$.1f s.</string>
+    <string name="translation_times">Traduzido com %1$s em %2$.1f s.\nLeitura das páginas: %3$.1f s decorridos. Soma por página: abrir imagens %4$.1f s, OCR com %8$s %5$.1f s (dos quais %9$.1f s relendo caixas do detector), detector de balões %6$.1f s, achar balões %7$.1f s.</string>
     <string name="translation_times_corrected">Revisão com %5$s: %1$.1f s decorridos (%4$.1f s na soma dos lotes). A revisão alterou %2$d de %3$d blocos.</string>
     <string name="translation_times_batches">Tradução: %1$.1f s decorridos (%2$.1f s na soma dos lotes).</string>
     <string name="translation_times_overlap">O tempo de cada etapa em lotes vai do início do primeiro ao fim do último. As etapas podem se sobrepor.</string>
