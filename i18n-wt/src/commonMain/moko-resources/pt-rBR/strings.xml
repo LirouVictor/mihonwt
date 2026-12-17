@@ -45,6 +45,8 @@
     <string name="pref_translation_service">Serviço de tradução</string>
     <string name="pref_target_language">Idioma da tradução</string>
     <string name="pref_target_language_summary">%1$s. Capítulos já traduzidos ficam no idioma em que foram traduzidos até serem traduzidos de novo.</string>
+    <string name="pref_get_api_key">Obter uma chave no site %1$s</string>
+    <string name="pref_get_api_key_summary">Entre ou crie uma conta no navegador. Copie a chave, volte aqui e cole em “Chave da API”. Confira os custos antes de usar.</string>
     <string name="pref_api_key">Chave da API</string>
     <string name="pref_api_key_summary">Salva criptografada neste aparelho e fora dos backups</string>
     <string name="pref_api_key_missing">Nenhuma chave</string>
@@ -58,6 +60,11 @@
     <string name="pref_model_choose">Toque para escolher</string>
     <string name="pref_model_search">Buscar ou digitar o nome</string>
     <string name="pref_model_list_error">Não foi possível buscar os modelos: %1$s</string>
+    <string name="pref_group_quick_setup">Configuração rápida · Português (Brasil)</string>
+    <string name="pref_setup_offline">Aplicar configuração offline</string>
+    <string name="pref_setup_offline_summary">Usa ML Kit e detector local, sem revisão nem tradução automática. Baixa o idioma no primeiro uso. Dispensa chave.</string>
+    <string name="pref_setup_gemini">Aplicar configuração com Gemini</string>
+    <string name="pref_setup_gemini_summary">Usa ML Kit e detector local, sem revisão separada nem tradução automática. Envia imagens ao Gemini. Confira a chave e o modelo abaixo.</string>
     <string name="pref_group_reading">Leitura das páginas</string>
     <string name="pref_ocr_engine">Quem lê o texto</string>
     <string name="ocr_engine_ml_kit">ML Kit</string>
@@ -66,8 +73,8 @@
     <string name="ocr_engine_pp_ocr_summary">O PP-OCRv6 da PaddleOCR, no aparelho, que errou cerca de um quarto das palavras que o ML Kit errou nas páginas de teste. Mais lento; o menu do capítulo mostra quanto tempo levou.</string>
     <string name="translation_ocr_unavailable">PP-OCRv6 indisponível, lendo com o ML Kit: %1$s</string>
     <string name="ocr_engine_baberu">ML Kit + Baberu</string>
-    <string name="ocr_engine_baberu_summary">O ML Kit acha as linhas, e o Baberu, um modelo treinado com letreiro de mangá, relê cada balão que o detector encontrou. Precisa do detector de balões. Baixa cerca de 122 MB na primeira vez; lento.</string>
-    <string name="translation_baberu_downloading">Baixando o Baberu (cerca de 122 MB)…</string>
+    <string name="ocr_engine_baberu_summary">O ML Kit acha as linhas, e o Baberu, um modelo treinado com letreiro de mangá, relê cada balão que o detector encontrou. Precisa do detector de balões. Baixa cerca de 158 MB na primeira vez; lento.</string>
+    <string name="translation_baberu_downloading">Baixando o Baberu (cerca de 158 MB)…</string>
     <string name="translation_baberu_unavailable">Baberu indisponível, lendo só com o ML Kit: %1$s</string>
     <string name="pref_bubble_finder">Quem encontra os balões</string>
     <string name="bubble_finder_detector">Detector no aparelho</string>

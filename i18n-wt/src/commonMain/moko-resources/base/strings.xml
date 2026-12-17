@@ -45,6 +45,8 @@
     <string name="pref_translation_service">Translation service</string>
     <string name="pref_target_language">Translation language</string>
     <string name="pref_target_language_summary">%1$s. Chapters already translated stay in the language they were translated into until translated again.</string>
+    <string name="pref_get_api_key">Get an API key from %1$s</string>
+    <string name="pref_get_api_key_summary">Sign in or create an account in your browser. Copy the key, come back and paste it under “API key”. Check pricing before use.</string>
     <string name="pref_api_key">API key</string>
     <string name="pref_api_key_summary">Encrypted on this device and left out of backups</string>
     <string name="pref_api_key_missing">Not set</string>
@@ -58,6 +60,11 @@
     <string name="pref_model_choose">Tap to choose</string>
     <string name="pref_model_search">Search or type a name</string>
     <string name="pref_model_list_error">Couldn\'t load the models: %1$s</string>
+    <string name="pref_group_quick_setup">Quick setup · Brazilian Portuguese</string>
+    <string name="pref_setup_offline">Apply offline settings</string>
+    <string name="pref_setup_offline_summary">Uses ML Kit and the local detector. Turns off review and automatic translation. Downloads language data on first use. No key needed.</string>
+    <string name="pref_setup_gemini">Apply Gemini settings</string>
+    <string name="pref_setup_gemini_summary">Uses ML Kit and the local detector. Turns off separate review and automatic translation. Sends images to Gemini. Check your key and model below.</string>
     <string name="pref_group_reading">Reading the pages</string>
     <string name="pref_ocr_engine">Who reads the text</string>
     <string name="ocr_engine_ml_kit">ML Kit</string>
@@ -66,8 +73,8 @@
     <string name="ocr_engine_pp_ocr_summary">PaddleOCR\'s PP-OCRv6 on this device, which misread about a quarter as many words as ML Kit on test pages. Slower; the chapter\'s menu shows how long it took.</string>
     <string name="translation_ocr_unavailable">PP-OCRv6 unavailable, reading with ML Kit: %1$s</string>
     <string name="ocr_engine_baberu">ML Kit + Baberu</string>
-    <string name="ocr_engine_baberu_summary">ML Kit finds the lines, and Baberu, a model trained on manga lettering, reads each bubble the detector found again. Needs the bubble detector. Downloads about 122 MB the first time; slow.</string>
-    <string name="translation_baberu_downloading">Downloading Baberu (about 122 MB)…</string>
+    <string name="ocr_engine_baberu_summary">ML Kit finds the lines, and Baberu, a model trained on manga lettering, reads each bubble the detector found again. Needs the bubble detector. Downloads about 158 MB the first time; slow.</string>
+    <string name="translation_baberu_downloading">Downloading Baberu (about 158 MB)…</string>
     <string name="translation_baberu_unavailable">Baberu unavailable, reading with ML Kit only: %1$s</string>
     <string name="pref_bubble_finder">Who finds the bubbles</string>
     <string name="bubble_finder_detector">Detector on this device</string>

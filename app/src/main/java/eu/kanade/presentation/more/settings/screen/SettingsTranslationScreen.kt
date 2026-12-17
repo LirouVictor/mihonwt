@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.translation.data.ApiKeyCipher
 import eu.kanade.translation.presentation.ModelPickerDialog
 import eu.kanade.translation.translator.LanguageModelTranslator
@@ -89,10 +90,37 @@ data object SettingsTranslationScreen : SearchableSettings {
             language.displayName,
         ).joinToString(" → ")
 
+        fun applyPreset(translator: TranslationService) {
+            with(translationPreferences) {
+                ocrEngine.set(OcrEngine.ML_KIT)
+                this.bubbleFinder.set(BubbleFinder.DETECTOR)
+                targetLanguage.set(TargetLanguage.PT_BR)
+                correctText.set(false)
+                translateAhead.set(false)
+                translateOnDownload.set(false)
+                this.service.set(translator)
+            }
+        }
+
         return listOf(
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(WTMR.strings.translation_settings_current),
                 subtitle = summary,
+            ),
+            Preference.PreferenceGroup(
+                title = stringResource(WTMR.strings.pref_group_quick_setup),
+                preferenceItems = listOf(
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(WTMR.strings.pref_setup_offline),
+                        subtitle = stringResource(WTMR.strings.pref_setup_offline_summary),
+                        onClick = { applyPreset(TranslationService.OFFLINE) },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(WTMR.strings.pref_setup_gemini),
+                        subtitle = stringResource(WTMR.strings.pref_setup_gemini_summary),
+                        onClick = { applyPreset(TranslationService.GEMINI) },
+                    ),
+                ),
             ),
             Preference.PreferenceGroup(
                 title = stringResource(WTMR.strings.pref_group_reading),
@@ -230,10 +258,27 @@ data object SettingsTranslationScreen : SearchableSettings {
         visible: Boolean,
         onPickModel: (TranslationService) -> Unit,
     ): List<Preference.PreferenceItem<out Any, out Any>> {
+        val context = LocalContext.current
+        val keyPage = when (service) {
+            TranslationService.GEMINI -> "Google AI Studio" to "https://aistudio.google.com/apikey"
+            TranslationService.DEEPL -> "DeepL" to "https://www.deepl.com/pro-api"
+            TranslationService.GROQ -> "Groq" to "https://console.groq.com/keys"
+            TranslationService.OPENROUTER -> "OpenRouter" to "https://openrouter.ai/settings/keys"
+            TranslationService.CEREBRAS -> "Cerebras" to "https://cloud.cerebras.ai/"
+            TranslationService.OFFLINE, TranslationService.CUSTOM -> null
+        }
         val apiKeyPref = remember(service) { ApiKeyCipher.wrap(translationPreferences.apiKey(service)) }
         val apiKey by apiKeyPref.collectAsState()
         val model by remember(service) { translationPreferences.model(service) }.collectAsState()
-        return listOf(
+        return listOfNotNull(
+            keyPage?.let { (site, url) ->
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(WTMR.strings.pref_get_api_key, site),
+                    subtitle = stringResource(WTMR.strings.pref_get_api_key_summary),
+                    visible = visible && apiKey.isBlank(),
+                    onClick = { context.openInBrowser(url, forceDefaultBrowser = true) },
+                )
+            },
             Preference.PreferenceItem.EditTextPreference(
                 preference = apiKeyPref,
                 title = stringResource(WTMR.strings.pref_api_key),
