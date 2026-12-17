@@ -1016,7 +1016,7 @@ class ChapterTranslator(
             times.correctable.addAndGet(page.blocks.size)
             page.blocks = page.blocks.mapTo(mutableListOf()) { block ->
                 if (block.isAcrossSeam()) return@mapTo block
-                val text = correctionOf(block.text, fixed.values)
+                val text = correctionOf(block.text, fixed.values, sawPage = images.isNotEmpty())
                     ?.takeIf { it.joinLines() != block.text.joinLines() }
                     ?: return@mapTo block
                 times.corrected.incrementAndGet()
