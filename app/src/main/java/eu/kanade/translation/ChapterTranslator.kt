@@ -347,7 +347,7 @@ class ChapterTranslator(
                         cached
                     } else {
                         val pageImages = images.takeIf { translator.readsImages || reviewsImages }
-                        val detector = bubbleDetector().takeUnless { findsText }
+                        val detector = if (findsText) null else bubbleDetector()
                         val ocr = paddleOcr()
                         // Baberu only rereads bubbles the detector found
                         val baberu = detector?.let { baberuOcr() }
@@ -491,10 +491,7 @@ class ChapterTranslator(
                 seenWords.keys.take(max(0, seenWords.size - MAX_SEEN_WORDS)).forEach(seenWords::remove)
                 provider.saveSeenWords(mangaDir, seenWords)
             }
-            recognizedChapters.remove(chapterId)
-            readingTimes.remove(chapterId)
-            recognizedImages.remove(chapterId)
-            _partialTranslations.update { it - chapterId }
+            clearChapterCache(chapterId)
             translation.progress = null
             stepTimes[chapterId] = buildString {
                 appendLine(
@@ -1551,9 +1548,15 @@ class ChapterTranslator(
     }
 
     fun removeFromQueue(chapter: Chapter) {
-        recognizedChapters.remove(chapter.id)
-        _partialTranslations.update { it - chapter.id }
+        clearChapterCache(chapter.id)
         removeFromQueueIf { it.chapter.id == chapter.id }
+    }
+
+    private fun clearChapterCache(chapterId: Long) {
+        recognizedChapters.remove(chapterId)
+        readingTimes.remove(chapterId)
+        recognizedImages.remove(chapterId)
+        _partialTranslations.update { it - chapterId }
     }
 
     private inline fun removeFromQueueIf(predicate: (Translation) -> Boolean) {
