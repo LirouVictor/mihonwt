@@ -4,142 +4,92 @@
 
 # MihonWT
 
-### Mihon with speech bubble translation
+### Leia quadrinhos em português direto nos balões
 
-[![Latest release](https://img.shields.io/github/v/release/LirouVictor/mihonwt?labelColor=27303D&color=043b69)](https://github.com/LirouVictor/mihonwt/releases/latest)
-[![License: Apache-2.0](https://img.shields.io/github/license/LirouVictor/mihonwt?labelColor=27303D&color=0877d2)](/LICENSE)
+[![Última versão](https://img.shields.io/github/v/release/LirouVictor/mihonwt?labelColor=27303D&color=043b69)](https://github.com/LirouVictor/mihonwt/releases/latest)
+[![Licença Apache-2.0](https://img.shields.io/github/license/LirouVictor/mihonwt?labelColor=27303D&color=0877d2)](/LICENSE)
 
 </div>
 
-MihonWT is an unofficial personal fork of [Mihon](https://github.com/mihonapp/mihon) that reads the English text in
-manga, webtoon and comic pages and draws a translation over each speech bubble, right in the reader. Chapters can be
-translated into Brazilian Portuguese, Spanish (Latin America or Spain), French, Italian or German. This fork is
-independent of the Mihon project. Please report MihonWT issues in this repository.
+[English](README.en.md) · [Guia de tradução](docs/TRADUCAO.md) · [Documentação](docs/INDEX.md)
 
-<p align="center">
-  <img src="./.github/assets/before-after.jpg" alt="The same panels in English and translated into Brazilian Portuguese" width="800"/>
-  <br/>
-  <sub>Original lettering (left) and the translation MihonWT drew over it (right)</sub>
-</p>
+O **MihonWT** traduz mangás, webtoons e quadrinhos **do inglês para o português do Brasil** no próprio
+leitor Android. Você pode ler a tradução sobre os balões ou tocar em cada fala para preservar a arte original.
+Também há tradução para espanhol da América Latina ou da Espanha, francês, italiano e alemão.
 
-## Download
+![À esquerda, os balões originais em inglês. À direita, a tradução em português.](.github/assets/before-after.jpg)
 
-Get `MihonWT-vX.Y.Z.apk` from the [latest release](https://github.com/LirouVictor/mihonwt/releases/latest). Once
-installed, use MihonWT's built-in updater to install new versions while keeping your library and settings.
+## Instalar
 
-MihonWT installs beside Mihon (its package is `app.mihonwt`), so you can keep both. It is built for arm64 phones and
-requires Android 8.0 or higher.
+1. [Baixe o APK da versão mais recente](https://github.com/LirouVictor/mihonwt/releases/latest) em um celular
+   **Android 8 ou superior, arm64**. Procure o arquivo `MihonWT-vX.Y.Z.apk`.
+2. Abra o APK e confirme a instalação. O pacote `app.mihonwt` permite manter o Mihon instalado ao lado.
+3. Nas próximas versões, use o atualizador do app para preservar biblioteca e configurações.
 
-## Translation
+Este é um fork independente do [Mihon](https://github.com/mihonapp/mihon). Relate problemas do MihonWT
+[neste repositório](https://github.com/LirouVictor/mihonwt/issues).
 
-### How a chapter is translated
+## Traduzir o primeiro capítulo
 
-1. **Reading the pages.** ML Kit's on-device OCR reads the text, and a bundled bubble detector groups it by speech
-   bubble and caption, leaving out sound effects and signs. Common OCR mistakes in lettering (`1`/`I`, `0`/`O`, glued
-   or line-broken words) are fixed against an English word list and the names already seen in the series.
-2. **Translating.** The text of each page goes to the service of your choice, in reading order, together with a
-   per-series glossary for the target language, so names and terms stay the same from chapter to chapter.
-3. **Drawing.** Each bubble is painted over and the translation is laid out inside it, as large as the bubble allows,
-   with the target language's hyphenation and without breaking words mid-word. Text outside bubbles is drawn with an outline.
+Em **Configurações › Tradução**, escolha uma das opções de **Configuração rápida** para português do Brasil.
 
-### Services
-
-| Service | Key | Notes |
+| Quero… | Opção | O que falta fazer |
 | --- | --- | --- |
-| Google Gemini | Free key from [Google AI Studio](https://aistudio.google.com/apikey) | Default. Sees the page images, so it gets context and fixes OCR slips |
-| DeepL | Free key from [DeepL](https://www.deepl.com/pro-api) | Fast and faithful, translates the text OCR read |
-| Groq, OpenRouter, Cerebras | Key from the service | Any chat model they offer, picked from a list |
-| Other OpenAI-compatible API | Address and key | For services not listed |
-| On this device (offline) | None | ML Kit's translator, no internet needed, lower quality |
+| Testar sem criar conta | **Aplicar configuração offline** | Conecte-se ao Wi-Fi no primeiro uso para baixar o modelo de idioma. |
+| Usar o contexto visual das páginas | **Aplicar configuração com Gemini** | Toque no atalho do Google AI Studio, crie a chave, volte ao app, cole em **Chave da API** e confira **Modelo**. |
 
-Each service keeps its own key and model. Keys are encrypted with the Android Keystore and left out of backups, so they
-need to be entered again after reinstalling.
+As duas opções aplicam ML Kit e detector local, desligam a revisão separada e as duas traduções automáticas.
+As chaves e os modelos salvos são preservados. Se a versão instalada ainda não mostrar os atalhos,
+siga a [configuração manual](docs/TRADUCAO.md).
 
-### Getting a free key
+Abra um capítulo curto em inglês de uma fonte online e toque no ícone de tradução na lista de capítulos
+ou na barra inferior do leitor. O menu do capítulo mostra o progresso, os erros e os tempos de cada etapa.
+Ao aparecer **Pronto para ler**, confira o resultado. **Traduzir de novo** apaga a versão anterior antes da nova tentativa.
 
-Gemini and DeepL both have free plans that are enough to read several chapters a day. Either one is all you need, and
-having both lets you switch when one runs out for the day.
+## Ajustar a leitura
 
-**Google Gemini**
+- **Letras trocadas** — Experimente PP-OCRv6 em **Quem lê o texto**. Para letras estilizadas, ML Kit + Baberu
+  relê os balões do detector local e baixa cerca de 158 MB na primeira vez.
+- **Falas agrupadas errado** — Compare o detector local com **Só o OCR** ou, se o Gemini traduz, **Gemini, pela imagem**.
+  Confira se entraram placas e onomatopeias.
+- **Fonte dos balões** — Escolha Kalam Bold, Shantell Sans Bold, Bangers ou Comic Neue Bold em **Configurações › Tradução**.
+- **Preservar o desenho** — Ative **Traduzir só o balão tocado**. Também é possível voltar ao original pelo leitor.
+- **Acompanhar uma série** — Use o filtro de grupos para evitar capítulos repetidos. Se desejar, ative
+  a tradução ao baixar ou a do próximo capítulo após a metade da leitura. Ambas podem consumir cota.
 
-1. Open [Google AI Studio](https://aistudio.google.com/apikey) and sign in with a Google account.
-2. Accept the terms. AI Studio creates a project for you; if it doesn't show a key yet, tap **Create API key**.
-3. Copy the key.
-4. In MihonWT, open **Settings › Translation**, set **Translation service** to **Gemini**, tap **API key** and paste it.
+A tradução no app exige texto em inglês e uma fonte online, inclusive para capítulos já baixados.
+Arquivos locais importados ainda não entram na fila. Para avaliar um CBZ no computador, veja [Testes](docs/TESTES.md).
 
-The free plan needs no payment details but allows only a limited number of requests per minute and per day. Google
-may use what is sent on the free plan to improve its products.
+## Serviços e privacidade
 
-**DeepL**
+O Gemini recebe texto e imagens. DeepL, Groq, OpenRouter, Cerebras e servidores compatíveis com OpenAI
+recebem texto para tradução. A revisão opcional pode enviar texto ao Groq ou ao Gemini, com imagens se
+habilitadas para o Gemini. Verifique preços e cotas antes de usar. As chaves são criptografadas com o
+Android Keystore e ficam fora do backup. Após reinstalar o app, insira as chaves novamente.
 
-1. Open [DeepL API](https://www.deepl.com/pro-api), choose the **DeepL API Free** plan and create an account. DeepL
-   may ask for a card to verify the account; the Free plan doesn't charge it.
-2. In your DeepL account, open **API Keys** and copy the key. Free keys end in `:fx`.
-3. In MihonWT, open **Settings › Translation**, set **Translation service** to **DeepL**, tap **API key** and paste it.
+O tradutor offline roda no celular. Para iniciar o glossário da série, o app ainda pode consultar o título
+no AniList, no Jikan e em um modelo configurado. Para evitar tráfego, baixe páginas e modelos antes de desconectar.
 
-The Free plan translates up to 500,000 characters a month, which is a few hundred chapters.
+## Desenvolvimento
 
-To translate a chapter, tap the translate icon beside it in the chapter list, or open it and tap the translate button
-in the reader's bottom bar.
+Com JDK 21 e Android SDK, rode `./gradlew check` para verificar o projeto e `./gradlew assembleRelease`
+para compilar. Consulte o [mapa do código](docs/MAPA.md), a [arquitetura](docs/ARQUITETURA.md) e o
+[histórico de mudanças](CHANGELOG.md). As versões são geradas pelo [fluxo de release](.github/workflows/release.yml).
 
-### Features
+## Créditos
 
-* Choose the language to translate into: Brazilian Portuguese, Latin American Spanish, Spanish from Spain, French,
-  Italian or German. Every service supports all of them.
-* Translate a chapter directly from the chapter list or the reader. The reader's translation button can start a
-  translation, show translated pages or return to the original lettering.
-* Translate chapters automatically after they download, with a queue and progress notifications.
-* The next chapter is translated ahead once you're halfway through a translated one.
-* A tap mode that keeps the original lettering and shows the translation of the tapped bubble in a popup.
-* Optional text review by Gemini, which looks at the pages and fixes what OCR misread before DeepL or another
-  translator that can't see them.
-* Optional bubble finding by Gemini from the page images instead of the on-device detector, when Gemini translates.
-* A starting glossary of each series' characters from [AniList](https://anilist.co/), filled before its first chapter.
-* The chapter's translation menu shows progress, a ready-to-read status and errors with retry. Its timing report
-  separates elapsed time from the sum of parallel batches and reports Gemini review separately from translation.
+O aplicativo deriva do [Mihon](https://github.com/mihonapp/mihon), de Javier Tomás e colaboradores.
+O módulo de tradução começou no [TachiyomiAT](https://github.com/mannu691/TachiyomiAT). O projeto usa
+[ML Kit](https://developers.google.com/ml-kit), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR),
+[RapidOCR](https://github.com/RapidAI/RapidOCR), [Baberu](https://huggingface.co/genshiai-daichi/baberu-ocr),
+[Ascon Bubble](https://huggingface.co/drmzero/ascon-bubble) de drmzero, treinado a partir do
+[detector de ogkalu](https://huggingface.co/ogkalu/comic-text-and-bubble-detector),
+[ONNX Runtime](https://onnxruntime.ai/), [SCOWL](http://wordlist.aspell.net/) e
+[Comic Neue](https://github.com/crozynski/comicneue). As licenças estão em **Mais › Sobre**.
 
-Open **Settings › Translation** to see your current OCR, review service, translator and target language together.
-The individual settings are available below the summary.
+O aplicativo não hospeda conteúdo e seus desenvolvedores não têm vínculo com os provedores de conteúdo.
 
-### Chapter releases and translation groups
-
-The chapter list distinguishes numbered chapters from releases when several groups publish the same chapter. Open
-the chapter filter and choose **Choose chapter groups** to see how many distinct chapter numbers each group covers
-out of those returned by the source. Choose **Only this group** and confirm to select one of the known groups.
-Releases without a group label remain visible. With one group selected, the reader skips repeated numbered chapters
-as you advance. The filter uses the chapter list already fetched from the source.
-
-### Current limits
-
-* Source text must be English.
-* Vertical lettering and stylized text can be harder to recognize.
-* Local chapters can't be translated yet.
-
-## Building
-
-MihonWT builds like Mihon: `./gradlew assembleRelease` with JDK 21 and the Android SDK. Releases are built by the
-`Release` workflow in GitHub Actions.
-
-## Credits
-
-* [Mihon](https://github.com/mihonapp/mihon), the app this fork is built on, by Javier Tomás and the Mihon Open Source
-  Project.
-* [TachiyomiAT](https://github.com/mannu691/TachiyomiAT), where the translation module started.
-* [ascon-bubble](https://huggingface.co/drmzero/ascon-bubble) by drmzero (Apache-2.0), the bundled bubble detector,
-  taught from [comic-text-and-bubble-detector](https://huggingface.co/ogkalu/comic-text-and-bubble-detector) by ogkalu
-  (Apache-2.0), run with [ONNX Runtime](https://onnxruntime.ai/).
-* [Comic Neue](https://github.com/crozynski/comicneue) (SIL Open Font License), the font of the translations.
-* [SCOWL](http://wordlist.aspell.net/) word lists, used to fix OCR mistakes.
-* [ML Kit](https://developers.google.com/ml-kit) text recognition and translation.
-
-Their licences are in the app under **More › About › Open source licenses**.
-
-### Disclaimer
-
-The developer(s) of this application does not have any affiliation with the content providers available, and this
-application hosts zero content.
-
-### License
+## Licença
 
 <pre>
 Copyright © 2015 Javier Tomás
