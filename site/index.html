@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MihonWT · Tradução de mangás no Android</title>
+  <meta name="description" content="Traduza mangás, quadrinhos e webtoons do inglês para o português nos próprios balões. Veja como começar com ou sem conta.">
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Menu">
+  <a class="brand" href="./"><img src="logo.png" alt="" width="48" height="48">Mihon<span>WT</span></a>
+  <a class="wide" href="#guia" data-en="Setup">Configuração</a>
+  <a class="wide" href="#duvidas" data-en="FAQ">Dúvidas</a>
+  <a href="https://github.com/LirouVictor/mihonwt">GitHub</a>
+  <button id="lang" type="button" lang="en">English</button>
+</nav></header>
+<main>
+  <section class="hero wrap">
+    <div>
+      <p class="label" data-en="Manga reader for Android">Leitor de mangás para Android</p>
+      <h1><span data-en="Your manga,">Seu mangá,</span><br><em data-en="in your language.">em português.</em></h1>
+      <p class="intro" data-en="Translate English comics right inside the speech bubbles. Or tap a line to reveal its translation and keep the artwork untouched.">Traduza quadrinhos em inglês direto nos balões. Prefere a arte original? Toque em uma fala para ver a tradução.</p>
+      <div class="actions">
+        <a class="cta" href="https://github.com/LirouVictor/mihonwt/releases/latest"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M12 2v13m-6-6 6 6 6-6M4 16v5h16v-5"/></svg><span data-en="Download APK">Baixar APK</span></a>
+        <a href="#guia" data-en="Get started ↓">Como começar ↓</a>
+      </div>
+      <small data-en="Android 8+ · arm64 · Choose the APK under Assets on GitHub.">Android 8+ · arm64 · Escolha o APK em Assets no GitHub.</small>
+    </div>
+    <figure>
+      <div class="frame">
+        <div id="scene" role="img" aria-label="O mesmo quadrinho em inglês à esquerda e português à direita">
+          <div class="original"></div><div class="translated"></div>
+          <div class="handle" aria-hidden="true"><b>↔</b></div>
+          <input type="range" min="0" max="100" value="43" aria-label="Parte da página em inglês">
+        </div>
+      </div>
+      <figcaption>
+        <button type="button" data-split="100" data-en="Original">Original</button>
+        <span data-en="Drag to compare">Arraste para comparar</span>
+        <button type="button" data-split="0">PT-BR</button>
+      </figcaption>
+    </figure>
+  </section>
+  <section id="guia">
+    <div class="wrap">
+      <p class="label" data-en="First chapter">Primeiro capítulo</p>
+      <h2 data-en="How do you want to translate?">Como você quer traduzir?</h2>
+      <p data-en="Choose a setup to see the steps. Apply it on your phone in Settings › Translation.">Escolha uma opção para ver os passos. No celular, abra Configurações › Tradução.</p>
+      <div class="choices">
+        <button type="button" aria-pressed="true" data-mode="local" data-en="Offline · No account">Offline · Sem conta</button>
+        <button type="button" aria-pressed="false" data-mode="gemini" data-en="Gemini · With images">Gemini · Com imagens</button>
+        <button type="button" aria-pressed="false" data-mode="text" data-en="Other services">Outros serviços</button>
+      </div>
+      <ol id="steps" aria-live="polite"></ol>
+      <p class="note" data-en="For better recognition, try PP-OCRv6. ML Kit + Baberu requires the local detector and a first download of about 158 MB.">Se o app trocar letras, experimente o PP-OCRv6. O ML Kit + Baberu exige o detector local e baixa cerca de 158 MB no primeiro uso.</p>
+      <a id="manual" href="https://github.com/LirouVictor/mihonwt/blob/main/docs/TRADUCAO.md" data-en="Read the guide">Ver o guia completo</a>
+    </div>
+  </section>
+  <section class="wrap faq" id="duvidas">
+    <h2 data-en="Frequently asked questions">Dúvidas frequentes</h2>
+    <details><summary data-en="Which languages can I read?">Quais idiomas posso escolher?</summary>
+    <p data-en="Start with an English chapter from an online source. Translate to Brazilian Portuguese, Latin American or European Spanish, French, Italian or German. Local imports are not supported for translation.">O capítulo precisa estar em inglês e vir de uma fonte online. Traduza para português do Brasil, espanhol latino-americano ou europeu, francês, italiano ou alemão. A tradução de arquivos locais importados ainda não está disponível.</p></details>
+    <details><summary data-en="Does translation cost anything?">Preciso pagar para traduzir?</summary>
+    <p data-en="Local translation needs no API key. Online services have their own pricing and limits. Turn off automatic translation while testing.">A tradução local dispensa chave e cobrança por API. Serviços online têm preços e limites próprios. Deixe a tradução automática desligada enquanto testa.</p></details>
+    <details><summary data-en="What leaves my phone?">O que sai do meu celular?</summary>
+    <p data-en="Gemini translation sends text and page images. Remote review may also send data. The glossary can look up series titles online. For zero network traffic, download pages and models, disable review and disconnect. Only enter keys in the app.">O Gemini recebe texto e imagens ao traduzir. A revisão remota também pode enviar dados. O glossário pode consultar títulos online. Para evitar tráfego, baixe as páginas e os modelos, desligue a revisão e desconecte o aparelho. Insira chaves apenas no app.</p></details>
+    <details><summary data-en="Which setup was tested?">Qual combinação foi testada?</summary>
+    <p data-en="In one 19-page desktop test with Ascon and PP-OCRv6, 94 regions matched blocks from an older export. Of those, 88 agreed after ignoring punctuation, spaces and case. This measures agreement, not accuracy or Android speed.">Em um teste de 19 páginas no computador com Ascon e PP-OCRv6, 94 regiões corresponderam a blocos de uma exportação antiga. Dessas, 88 coincidiram ao desconsiderar pontuação, espaços e maiúsculas. O teste mede concordância. A precisão e a velocidade no Android ainda precisam de avaliação.</p></details>
+    <details><summary data-en="Can I keep Mihon installed?">Posso manter o Mihon instalado?</summary>
+    <p data-en="Yes. MihonWT is an independent fork with its own package. It does not host comics.">Sim. O MihonWT é um fork independente e tem seu próprio pacote de instalação. O app não hospeda quadrinhos.</p></details>
+  </section>
+</main>
+<footer><div class="wrap"><strong>MihonWT</strong><a href="https://github.com/LirouVictor/mihonwt/issues" data-en="Report an issue">Relatar problema</a><a href="https://github.com/LirouVictor/mihonwt/blob/main/LICENSE">Apache 2.0</a></div></footer>
+</body>
+</html>
