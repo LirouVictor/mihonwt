@@ -11,7 +11,7 @@
 
 </div>
 
-[English](README.en.md) · [Guia de tradução](docs/TRADUCAO.md) · [Documentação](docs/INDEX.md)
+**[Site oficial](https://lirouvictor.github.io/mihonwt/)** · [English](README.en.md) · [Guia de tradução](docs/TRADUCAO.md) · [Documentação](docs/INDEX.md)
 
 O **MihonWT** traduz mangás, webtoons e quadrinhos **do inglês para o português do Brasil** no próprio
 leitor Android. Você pode ler a tradução sobre os balões ou tocar em cada fala para preservar a arte original.
@@ -77,6 +77,8 @@ para compilar. Consulte o [mapa do código](docs/MAPA.md), a [arquitetura](docs/
 [histórico de mudanças](CHANGELOG.md). As versões são geradas pelo [fluxo de release](.github/workflows/release.yml).
 
 ## Créditos
+
+[Ver contribuidores no GitHub](https://github.com/LirouVictor/mihonwt/graphs/contributors)
 
 O aplicativo deriva do [Mihon](https://github.com/mihonapp/mihon), de Javier Tomás e colaboradores.
 O módulo de tradução começou no [TachiyomiAT](https://github.com/mannu691/TachiyomiAT). O projeto usa

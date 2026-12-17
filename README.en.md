@@ -11,6 +11,8 @@
 
 </div>
 
+**[Official website](https://lirouvictor.github.io/mihonwt/)** · [Português (Brasil)](README.md) · [Translation guide (PT-BR)](docs/TRADUCAO.md) · [Documentation (PT-BR)](docs/INDEX.md)
+
 MihonWT is an unofficial personal fork of [Mihon](https://github.com/mihonapp/mihon) that reads the English text in
 manga, webtoon and comic pages and draws a translation over each speech bubble, right in the reader. Chapters can be
 translated into Brazilian Portuguese, Spanish (Latin America or Spain), French, Italian or German. This fork is
@@ -21,8 +23,6 @@ independent of the Mihon project. Please report MihonWT issues in this repositor
   <br/>
   <sub>Original lettering (left) and the translation MihonWT drew over it (right)</sub>
 </p>
-
-[Português (Brasil)](README.md) · [Configurar a tradução passo a passo](docs/TRADUCAO.md) · [Mapa do projeto e melhorias](docs/ARQUITETURA.md)
 
 ## Download
 
@@ -122,6 +122,8 @@ MihonWT builds like Mihon: `./gradlew assembleRelease` with JDK 21 and the Andro
 `Release` workflow in GitHub Actions.
 
 ## Credits
+
+[View contributors on GitHub](https://github.com/LirouVictor/mihonwt/graphs/contributors)
 
 * [Mihon](https://github.com/mihonapp/mihon), the app this fork is built on, by Javier Tomás and the Mihon Open Source
   Project.
