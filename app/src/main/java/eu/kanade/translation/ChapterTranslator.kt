@@ -508,6 +508,7 @@ class ChapterTranslator(
                         times.detect.get().seconds(),
                         times.bubbles.get().seconds(),
                         times.ocrEngine,
+                        times.reread.get().seconds(),
                     ),
                 )
                 if (times.readingReused) {
@@ -713,7 +714,9 @@ class ChapterTranslator(
                 val (pageWords, ocrScale) = ocr
                 val stackedStart = TimeSource.Monotonic.markNow()
                 var words = textBoxes?.let { withStackedText(bitmap, it, pageWords, pixels, paddleOcr) } ?: pageWords
-                times.ocr.addAndGet(stackedStart.elapsedNow().inWholeMilliseconds)
+                val stackedMs = stackedStart.elapsedNow().inWholeMilliseconds
+                times.ocr.addAndGet(stackedMs)
+                times.reread.addAndGet(stackedMs)
                 textBoxes?.let { boxesWithoutWords(it, words) }?.forEach { box ->
                     val rereadStart = TimeSource.Monotonic.markNow()
                     val firstLine = (words.maxOfOrNull { it.line } ?: -1) + 1
@@ -722,7 +725,9 @@ class ChapterTranslator(
                     } else {
                         readBox(bitmap, box, ocrScale, firstLine)
                     }
-                    times.ocr.addAndGet(rereadStart.elapsedNow().inWholeMilliseconds)
+                    val boxMs = rereadStart.elapsedNow().inWholeMilliseconds
+                    times.ocr.addAndGet(boxMs)
+                    times.reread.addAndGet(boxMs)
                 }
                 val groupStart = TimeSource.Monotonic.markNow()
                 var rereadMs = 0L
@@ -908,6 +913,9 @@ class ChapterTranslator(
         val read = AtomicLong()
         val decode = AtomicLong()
         val ocr = AtomicLong()
+
+        /** The part of [ocr] spent reading again the detector's boxes that the page's reading missed or read badly. */
+        val reread = AtomicLong()
         val bubbles = AtomicLong()
         val detect = AtomicLong()
         val translate = BatchTimes(start)
@@ -940,6 +948,7 @@ class ChapterTranslator(
             read.set(other.read.get())
             decode.set(other.decode.get())
             ocr.set(other.ocr.get())
+            reread.set(other.reread.get())
             bubbles.set(other.bubbles.get())
             detect.set(other.detect.get())
             ocrEngine = other.ocrEngine
@@ -1016,7 +1025,7 @@ class ChapterTranslator(
             times.correctable.addAndGet(page.blocks.size)
             page.blocks = page.blocks.mapTo(mutableListOf()) { block ->
                 if (block.isAcrossSeam()) return@mapTo block
-                val text = correctionOf(block.text, fixed.values)
+                val text = correctionOf(block.text, fixed.values, sawPage = images.isNotEmpty())
                     ?.takeIf { it.joinLines() != block.text.joinLines() }
                     ?: return@mapTo block
                 times.corrected.incrementAndGet()

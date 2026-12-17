@@ -21,9 +21,9 @@ class TextCorrectionTest {
     @Test
     fun `corrections given in another order are matched to their block`() {
         val page = listOf("HEY!\nLOOK!", "LOOK\nAT 'IM!", "IT'S\nTAKA-\nKURA!")
-        assertEquals("IT'S\nTAKA-\nKURA!", correctionOf("IT'S TAKA KURA!", page))
-        assertEquals("LOOK\nAT 'IM!", correctionOf("LOOK Be AT \"IM!", page))
-        assertEquals(null, correctionOf("PLEASE COME TO ME, ALIENS!", page))
+        assertEquals("IT'S\nTAKA-\nKURA!", correctionOf("IT'S TAKA KURA!", page, sawPage = true))
+        assertEquals("LOOK\nAT 'IM!", correctionOf("LOOK Be AT \"IM!", page, sawPage = true))
+        assertEquals(null, correctionOf("PLEASE COME TO ME, ALIENS!", page, sawPage = true))
     }
 
     @Test
@@ -36,5 +36,15 @@ class TextCorrectionTest {
     fun `other text or nothing isn't`() {
         assertFalse(isCorrectionOf("HEY! LOOK!", "WE FOUND 'IM!"))
         assertFalse(isCorrectionOf("MOMMY", ""))
+    }
+
+    @Test
+    fun `without the page a misread word may be fixed but not replaced`() {
+        val read = "I MEAN JJI AND AIRA, YOU SHIT-FOR BRAINS!"
+        assertTrue(keepsWordsOf(read, "I MEAN JIJI AND AIRA, YOU SHIT-FOR-BRAINS!"))
+        assertFalse(keepsWordsOf(read, "MEAN OKARUN AND AIRA, YOU SHIT-FOR BRAINS!"))
+        assertTrue(keepsWordsOf("DAMN 1, I'VE GO1 10 HURRY!", "DAMN IT, I'VE GOT TO HURRY!!"))
+        assertTrue(keepsWordsOf("CONGRAT- ULATIONS ISAID", "CONGRATULATIONS I SAID"))
+        assertEquals(null, correctionOf(read, listOf("MEAN OKARUN AND AIRA, YOU SHIT-FOR BRAINS!"), sawPage = false))
     }
 }
