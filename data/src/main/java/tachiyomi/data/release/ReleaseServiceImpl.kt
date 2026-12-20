@@ -6,7 +6,9 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
 import kotlinx.coroutines.Dispatchers
@@ -26,11 +28,18 @@ class ReleaseServiceImpl(
 
     override suspend fun latest(arguments: GetApplicationRelease.Arguments): Release? {
         val release = withContext(Dispatchers.IO) {
-            with(json) {
-                networkService.client
-                    .newCall(GET("https://api.github.com/repos/${arguments.repository}/releases/latest"))
-                    .awaitSuccess()
-                    .parseAs<GithubRelease>()
+            try {
+                with(json) {
+                    networkService.client
+                        .newCall(GET("https://api.github.com/repos/${arguments.repository}/releases/latest"))
+                        .awaitSuccess()
+                        .parseAs<GithubRelease>()
+                }
+            } catch (e: HttpException) {
+                // The API allows 60 requests an hour per address without a token, which phones on a carrier's
+                // shared address run out of; the release pages have no such limit
+                if (e.code != 403 && e.code != 429) throw e
+                latestFromPages(arguments.repository)
             }
         }
 
@@ -44,6 +53,24 @@ class ReleaseServiceImpl(
             releaseLink = release.releaseLink,
             downloadLink = downloadLink,
         )
+    }
+
+    /** The latest release read from the repository's web pages, without its notes, which only the API gives. */
+    private suspend fun latestFromPages(repository: String): GithubRelease {
+        val noRedirects = networkService.client.newBuilder().followRedirects(false).build()
+        val releaseLink = noRedirects.newCall(GET("https://github.com/$repository/releases/latest")).await().use {
+            it.header("Location") ?: throw HttpException(it.code)
+        }
+        val tag = releaseLink.substringAfterLast("/tag/")
+        val assetsPage = networkService.client
+            .newCall(GET("https://github.com/$repository/releases/expanded_assets/$tag"))
+            .awaitSuccess()
+            .use { it.body.string() }
+        val assets = assetLinkRegex.findAll(assetsPage).map { match ->
+            val path = match.groupValues[1]
+            GitHubAsset(name = path.substringAfterLast('/'), downloadLink = "https://github.com$path")
+        }
+        return GithubRelease(version = tag, info = null, releaseLink = releaseLink, assets = assets.toList())
     }
 
     private fun getDownloadLink(release: GithubRelease, isFoss: Boolean): String? {
@@ -60,6 +87,8 @@ class ReleaseServiceImpl(
 
     companion object {
         private const val FOSS = "foss"
+        private val assetLinkRegex = """href="(/[^"]+/releases/download/[^"]+)"""".toRegex()
+
         private val BUILD_TYPES = listOf(FOSS, "arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 
         /**
