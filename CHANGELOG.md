@@ -65,6 +65,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Remove the "Refresh library covers" advanced setting, since a library update with "Automatically refresh metadata" turned on does the same ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Fixed
+- Translate Japanese manga in the right reading order, without the small reading aids beside the text read twice.
 - Load installed extensions built for older versions again, which showed as unable to load.
 - Correct the first download size shown for Baberu to about 158 MB.
 - Fix extension settings showing duplicate entries after the app is restored from the background ([@AntsyLich](https://github.com/AntsyLich))

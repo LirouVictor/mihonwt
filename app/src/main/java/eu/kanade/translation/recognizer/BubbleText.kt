@@ -176,11 +176,44 @@ private fun Word.areaInside(box: TextBox, margin: Float): Float {
 }
 
 // Lines are joined by line breaks, top to bottom, so words hyphenated across them are joined back
-private fun joinedBlock(words: List<Word>): TranslationBlock {
-    return words.groupBy { it.line }.values
-        .map { line -> line.sortedBy { it.x }.toBlock() }
-        .sortedBy { it.y }
-        .reduce(::mergeTextBlock)
+private fun joinedBlock(words: List<Word>): TranslationBlock? {
+    val lines = words.groupBy { it.line }.values.map { line -> line.sortedBy { it.x }.toBlock() }
+    if (lines.count { it.isColumn() } > lines.count { it.isRow() }) return columnsBlock(lines)
+    return lines.sortedBy { it.y }.reduce(::mergeTextBlock)
+}
+
+/**
+ * Joins vertical Japanese or Chinese [columns], read from right to left, leaving out furigana: the small kana
+ * lettered beside a column to spell its kanji, which would be read twice. Columns are joined without a break, as
+ * their text runs on from one to the next. Returns null when only furigana is left.
+ */
+private fun columnsBlock(columns: List<TranslationBlock>): TranslationBlock? {
+    // Furigana can be nearly as wide as a column of kana beside it, but its letters are spaced half as far
+    val largestLetter = columns.filter { it.isColumn() }.maxOf { it.letterSpacing() }
+    return columns
+        .filterNot { it.letterSpacing() < largestLetter * MAX_FURIGANA_SPACING && it.text.all(::isKana) }
+        .sortedByDescending { it.x + it.width }
+        .reduceOrNull { right, left -> mergeTextBlock(right, left, separator = "") }
+}
+
+private fun TranslationBlock.isColumn(): Boolean {
+    return height >= width * MIN_COLUMN_RATIO && text.any { it.isCjk() }
+}
+
+private fun TranslationBlock.isRow(): Boolean = width >= height * MIN_COLUMN_RATIO
+
+// Furigana over a single kanji is only a letter or two, too short to look like a column
+private fun TranslationBlock.letterSpacing(): Float = max(width, height) / text.length
+
+private fun Char.isCjk(): Boolean {
+    val script = Character.UnicodeScript.of(code)
+    return script == Character.UnicodeScript.HAN || isKana(this)
+}
+
+private fun isKana(char: Char): Boolean {
+    val script = Character.UnicodeScript.of(char.code)
+    // The long vowel mark "ー" is common to both kana but counted as neither
+    return script == Character.UnicodeScript.HIRAGANA || script == Character.UnicodeScript.KATAKANA || char == 'ー'
 }
 
 /**
@@ -309,11 +342,11 @@ private fun isSameBubble(above: TranslationBlock, below: TranslationBlock): Bool
 }
 
 // Joined by a line break, so a word hyphenated across the lines is joined back before translating
-private fun mergeTextBlock(a: TranslationBlock, b: TranslationBlock): TranslationBlock {
+private fun mergeTextBlock(a: TranslationBlock, b: TranslationBlock, separator: String = "\n"): TranslationBlock {
     val newX = min(a.x, b.x)
     val newY = min(a.y, b.y)
     return TranslationBlock(
-        text = a.text + "\n" + b.text,
+        text = a.text + separator + b.text,
         width = max(a.x + a.width, b.x + b.width) - newX,
         height = max(a.y + a.height, b.y + b.height) - newY,
         x = newX,
@@ -342,6 +375,12 @@ private const val LABEL_TEXT_IN_BUBBLE = 1
 private const val LABEL_TEXT_OUTSIDE_BUBBLE = 2
 private const val MIN_TEXT_SCORE = 0.4f
 private const val MAX_SAME_TEXT_OVERLAP = 0.5f
+
+// PaddleOCR's own ratio for reading a line as a column
+private const val MIN_COLUMN_RATIO = 1.5f
+
+// Furigana is lettered at about half the size of the text beside it
+private const val MAX_FURIGANA_SPACING = 0.6f
 
 private const val MIN_LETTERS_TO_TRIM = 3
 private const val MAX_LETTER_HEIGHT = 1.4f
