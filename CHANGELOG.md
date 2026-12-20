@@ -69,6 +69,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Fixed
 - Translate Japanese manga in the right reading order, without the small reading aids beside the text read twice.
+- Check for app updates through GitHub's release pages when GitHub refuses the usual check with an HTTP 403 error.
 - Load installed extensions built for older versions again, which showed as unable to load.
 - Correct the first download size shown for Baberu to about 158 MB.
 - Fix extension settings showing duplicate entries after the app is restored from the background ([@AntsyLich](https://github.com/AntsyLich))
