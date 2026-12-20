@@ -84,6 +84,21 @@ class TranslationPreferences(
 
     val font: Preference<TranslationFont> = preferenceStore.getEnum("translation_font", TranslationFont.KALAM)
 
+    /**
+     * When chapters were last translated with the downloaded model [key], in epoch milliseconds. Kept out of backups,
+     * as the models stay on the device.
+     */
+    fun modelLastUsed(key: String): Preference<Long> = preferenceStore.getLong(
+        Preference.appStateKey("translation_model_${key}_last_used"),
+        0,
+    )
+
+    /** Whether the app has asked to delete the model [key] since it was last used. */
+    fun modelUnusedNoticeShown(key: String): Preference<Boolean> = preferenceStore.getBoolean(
+        Preference.appStateKey("translation_model_${key}_unused_notice"),
+        false,
+    )
+
     /** Whether words may be hyphenated with only two letters on a side, as "CA-RAMBA", for larger text. */
     val shortHyphenation: Preference<Boolean> = preferenceStore.getBoolean("translation_short_hyphenation", false)
 }

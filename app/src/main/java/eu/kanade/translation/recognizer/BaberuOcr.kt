@@ -138,6 +138,8 @@ class BaberuOcr private constructor(
         private val MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
         private val STD = floatArrayOf(0.229f, 0.224f, 0.225f)
 
+        private const val DIR_PREFIX = "baberu-"
+
         private const val VISION = "onnx/vision_int8.onnx"
         private const val VISION_URL =
             "https://github.com/LirouVictor/mihonwt/releases/download/models-baberu-b9868433/vision_int8.onnx"
@@ -151,6 +153,19 @@ class BaberuOcr private constructor(
 
         /** Whether its models are on the device, so loading it won't download them. */
         fun isDownloaded(context: Context) = FILES.all { (path, size) -> file(context, path).length() == size }
+
+        /** How many bytes its downloaded models take, those of earlier revisions included. */
+        fun downloadedBytes(context: Context) = downloadDirs(context).sumOf { dir ->
+            dir.walk().filter { it.isFile }.sumOf { it.length() }
+        }
+
+        /** Deletes its downloaded models, so the next chapter read with it downloads them again. */
+        fun delete(context: Context) = downloadDirs(context).forEach { it.deleteRecursively() }
+
+        private fun downloadDirs(context: Context) =
+            context.noBackupFilesDir.listFiles { file -> file.isDirectory && file.name.startsWith(DIR_PREFIX) }
+                .orEmpty()
+                .toList()
 
         /** Loads the model, first downloading its files if they aren't on the device yet. */
         suspend fun load(context: Context): BaberuOcr = withContext(Dispatchers.IO) {
@@ -177,7 +192,7 @@ class BaberuOcr private constructor(
         }
 
         private fun file(context: Context, path: String) =
-            File(context.noBackupFilesDir, "baberu-${REVISION.take(8)}/$path")
+            File(context.noBackupFilesDir, "$DIR_PREFIX${REVISION.take(8)}/$path")
 
         private suspend fun download(path: String, size: Long, file: File) {
             file.parentFile?.mkdirs()

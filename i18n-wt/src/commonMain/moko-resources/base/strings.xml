@@ -110,4 +110,20 @@
     <string name="translation_notifier_done_many">%1$d chapters translated</string>
     <string name="translation_notifier_failed">Couldn\'t translate a chapter</string>
     <string name="translation_notifier_failed_many">Couldn\'t translate %1$d chapters</string>
+    <string name="pref_group_downloaded_models">Downloaded models</string>
+    <string name="translation_model_baberu">Baberu (bubble reading)</string>
+    <string name="translation_model_offline">Offline translator: %1$s</string>
+    <string name="translation_model_size_about">about %1$s</string>
+    <string name="translation_model_in_use">in use</string>
+    <string name="translation_model_last_used">last used on %1$s</string>
+    <string name="translation_model_delete_confirm">Delete this model and free %1$s? It will be downloaded again if you choose it later.</string>
+    <string name="translation_models_none">No downloaded models. The bubble detector and PP-OCRv6 come with the app.</string>
+    <string name="translation_models_info">Tap a model to delete it. Models in use can\'t be deleted. If one goes unused for %1$d days, the app asks whether to delete it. The bubble detector and PP-OCRv6 come with the app.</string>
+    <string name="channel_translation_models">Unused models</string>
+    <string name="translation_models_unused_title">Delete unused models?</string>
+    <string name="translation_models_unused_text">Unused for %2$d days: %1$s.</string>
+    <string name="translation_models_unused_frees">Deleting frees %1$s.</string>
+    <string name="translation_models_unused_frees_about">Deleting frees about %1$s.</string>
+    <string name="translation_models_delete">Delete</string>
+    <string name="translation_models_keep">Keep</string>
 </resources>

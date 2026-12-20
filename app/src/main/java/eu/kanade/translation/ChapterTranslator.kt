@@ -31,6 +31,7 @@ import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.translation.data.ApiKeyCipher
 import eu.kanade.translation.data.CharacterLookup
+import eu.kanade.translation.data.TranslationModels
 import eu.kanade.translation.data.TranslationProvider
 import eu.kanade.translation.data.isGlossaryTerm
 import eu.kanade.translation.data.startingGlossary
@@ -152,6 +153,7 @@ class ChapterTranslator(
     private val translationPreferences: TranslationPreferences,
     private val readerPreferences: ReaderPreferences,
     private val notifier: TranslationNotifier,
+    private val models: TranslationModels,
 ) {
 
     private val _queueState = MutableStateFlow<List<Translation>>(emptyList())
@@ -309,6 +311,7 @@ class ChapterTranslator(
             val done = partialTranslations.value[chapterId].orEmpty().toMutableMap()
             val images = recognizedImages.getOrPut(chapterId) { ConcurrentHashMap() }
             val language = translationPreferences.targetLanguage.get()
+            if (service == TranslationService.OFFLINE) models.markOfflineUsed(language)
             // Glossaries saved before single English words were left out drop them now
             val glossary = provider.getGlossary(mangaDir, language).filterKeys(::isGlossaryTerm).toMutableMap()
             // A series is looked up once per run of the app while its glossary is empty, so a series nothing knows
@@ -351,6 +354,7 @@ class ChapterTranslator(
                         val ocr = paddleOcr()
                         // Baberu only rereads bubbles the detector found
                         val baberu = detector?.let { baberuOcr() }
+                        if (baberu != null) models.markBaberuUsed()
                         times.ocrEngine = context.stringResource(
                             when {
                                 ocr != null -> WTMR.strings.ocr_engine_pp_ocr

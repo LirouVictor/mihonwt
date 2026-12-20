@@ -110,4 +110,20 @@
     <string name="translation_notifier_done_many">%1$d capítulos traduzidos</string>
     <string name="translation_notifier_failed">Não foi possível traduzir um capítulo</string>
     <string name="translation_notifier_failed_many">Não foi possível traduzir %1$d capítulos</string>
+    <string name="pref_group_downloaded_models">Modelos baixados</string>
+    <string name="translation_model_baberu">Baberu (leitura dos balões)</string>
+    <string name="translation_model_offline">Tradutor offline: %1$s</string>
+    <string name="translation_model_size_about">cerca de %1$s</string>
+    <string name="translation_model_in_use">em uso</string>
+    <string name="translation_model_last_used">último uso em %1$s</string>
+    <string name="translation_model_delete_confirm">Apagar este modelo e liberar %1$s? Ele é baixado de novo se você escolher usá-lo depois.</string>
+    <string name="translation_models_none">Nenhum modelo baixado. O detector de balões e o PP-OCRv6 vêm com o app.</string>
+    <string name="translation_models_info">Toque em um modelo para apagá-lo. Modelos em uso não podem ser apagados. Se um ficar %1$d dias sem uso, o app pergunta se quer apagá-lo. O detector de balões e o PP-OCRv6 vêm com o app.</string>
+    <string name="channel_translation_models">Modelos sem uso</string>
+    <string name="translation_models_unused_title">Apagar modelos sem uso?</string>
+    <string name="translation_models_unused_text">Sem uso há %2$d dias: %1$s.</string>
+    <string name="translation_models_unused_frees">Apagar libera %1$s.</string>
+    <string name="translation_models_unused_frees_about">Apagar libera cerca de %1$s.</string>
+    <string name="translation_models_delete">Apagar</string>
+    <string name="translation_models_keep">Manter</string>
 </resources>

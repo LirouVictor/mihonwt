@@ -3,6 +3,7 @@ package eu.kanade.translation
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
+import android.text.format.Formatter
 import androidx.core.app.NotificationCompat
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -15,6 +16,9 @@ import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.notificationManager
 import eu.kanade.tachiyomi.util.system.notify
+import eu.kanade.translation.data.DownloadedModel
+import eu.kanade.translation.data.TranslationModels
+import eu.kanade.translation.data.TranslationModelsReceiver
 import eu.kanade.translation.model.Translation
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.wt.WTMR
@@ -119,6 +123,38 @@ class TranslationNotifier(
             // The entry's chapter menu is where a failed chapter is retried
             intent = NotificationReceiver.openEntryPendingActivity(context, failed.last().first.manga.id),
         )
+    }
+
+    /** Asks whether to delete the downloaded [models], which have gone unused, saying how much space it frees. */
+    fun onUnusedModels(models: List<DownloadedModel>) {
+        val bytes = Formatter.formatShortFileSize(context, models.sumOf { it.bytes })
+        val freed = if (models.any { it.bytesEstimated }) {
+            context.stringResource(WTMR.strings.translation_models_unused_frees_about, bytes)
+        } else {
+            context.stringResource(WTMR.strings.translation_models_unused_frees, bytes)
+        }
+        val text = context.stringResource(
+            WTMR.strings.translation_models_unused_text,
+            models.joinToString { it.name },
+            TranslationModels.UNUSED_DAYS,
+        ) + " " + freed
+        context.notify(Notifications.ID_TRANSLATION_UNUSED_MODELS, Notifications.CHANNEL_TRANSLATION_MODELS) {
+            setSmallIcon(MaterialSymbolsR.drawable.rounded_translate)
+            setContentTitle(context.stringResource(WTMR.strings.translation_models_unused_title))
+            setContentText(text)
+            setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            setAutoCancel(true)
+            addAction(
+                MaterialSymbolsR.drawable.rounded_delete,
+                context.stringResource(WTMR.strings.translation_models_delete),
+                TranslationModelsReceiver.deletePendingBroadcast(context, models.map { it.key }),
+            )
+            addAction(
+                MaterialSymbolsR.drawable.rounded_close,
+                context.stringResource(WTMR.strings.translation_models_keep),
+                TranslationModelsReceiver.keepPendingBroadcast(context),
+            )
+        }
     }
 
     private fun showList(
