@@ -9,16 +9,12 @@ import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.core.graphics.scale
-import eu.kanade.tachiyomi.network.await
 import eu.kanade.translation.model.TranslationBlock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.io.Closeable
 import java.io.File
-import java.io.IOException
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
 import java.text.Normalizer
@@ -195,24 +191,12 @@ class BaberuOcr private constructor(
             File(context.noBackupFilesDir, "$DIR_PREFIX${REVISION.take(8)}/$path")
 
         private suspend fun download(path: String, size: Long, file: File) {
-            file.parentFile?.mkdirs()
-            val partial = File(file.path + ".part")
-            val url = if (path ==
-                VISION
-            ) {
+            val url = if (path == VISION) {
                 VISION_URL
             } else {
                 "https://huggingface.co/genshiai-daichi/baberu-ocr/resolve/$REVISION/$path"
             }
-            OkHttpClient().newCall(Request.Builder().url(url).build()).await().use { response ->
-                if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-                partial.outputStream().use { response.body.byteStream().copyTo(it) }
-            }
-            if (partial.length() != size) {
-                partial.delete()
-                throw IOException("incomplete download")
-            }
-            if (!partial.renameTo(file)) throw IOException("could not save $path")
+            downloadModelFile(url, size, file)
         }
 
         private fun pixelValues(image: Bitmap): FloatArray {

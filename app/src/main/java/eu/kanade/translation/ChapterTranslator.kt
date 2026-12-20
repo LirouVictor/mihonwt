@@ -352,6 +352,7 @@ class ChapterTranslator(
                         val pageImages = images.takeIf { translator.readsImages || reviewsImages }
                         val detector = if (findsText) null else bubbleDetector()
                         val ocr = paddleOcr()
+                        if (ocr != null) models.markPaddleUsed()
                         // Baberu only rereads bubbles the detector found
                         val baberu = detector?.let { baberuOcr() }
                         if (baberu != null) models.markBaberuUsed()
@@ -1061,12 +1062,16 @@ class ChapterTranslator(
     private val lookedUpSeries = ConcurrentHashMap.newKeySet<Long>()
 
     /**
-     * Returns PP-OCRv6 when it is chosen to read the pages, loading it the first time. When it can't be loaded, says
-     * why and returns null, so ML Kit reads the chapter.
+     * Returns PP-OCRv6 when it is chosen to read the pages, loading it the first time, which downloads its models. When
+     * it can't be loaded, as without a connection, says why and returns null, so ML Kit reads the chapter.
      */
     private suspend fun paddleOcr(): PaddleOcr? {
         if (translationPreferences.ocrEngine.get() != OcrEngine.PP_OCR) return null
         paddleOcr?.let { return it }
+        if (!PaddleOcr.isDownloaded(context)) {
+            val message = context.stringResource(WTMR.strings.translation_pp_ocr_downloading)
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+        }
         return try {
             PaddleOcr.load(context).also { paddleOcr = it }
         } catch (e: Exception) {

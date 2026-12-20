@@ -13,6 +13,7 @@ import androidx.core.graphics.scale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.Closeable
+import java.io.File
 import java.nio.FloatBuffer
 import kotlin.math.ceil
 import kotlin.math.max
@@ -23,9 +24,9 @@ import kotlin.math.roundToInt
 /**
  * On-device OCR with PaddleOCR's PP-OCRv6 small models, under the Apache License 2.0: a detector finds each line of
  * text on the page and a recognizer reads it. It reads comic lettering far better than ML Kit, which was made for
- * photos and documents. The app carries PaddlePaddle/PP-OCRv6_small_det_onnx at revision
- * 28fe5895c24fd108c19eb3e8479f4ab385fbfc62 and PaddlePaddle/PP-OCRv6_small_rec_onnx at revision
- * b8f84f0b80c529de40b4fbb3544b84fa7233a513, whose characters come from its inference.yml.
+ * photos and documents. Its models, about 31 MB, are downloaded the first time from PaddlePaddle/PP-OCRv6_small_det_onnx
+ * at revision [DETECTOR_REVISION] and PaddlePaddle/PP-OCRv6_small_rec_onnx at revision [RECOGNIZER_REVISION], whose
+ * characters, from its inference.yml, come with the app.
  */
 class PaddleOcr private constructor(
     private val detector: OrtSession,
@@ -128,9 +129,24 @@ class PaddleOcr private constructor(
     )
 
     companion object {
-        private const val DETECTOR_ASSET = "ppocrv6_small_det.onnx"
-        private const val RECOGNIZER_ASSET = "ppocrv6_small_rec.onnx"
+        const val DETECTOR_REVISION = "28fe5895c24fd108c19eb3e8479f4ab385fbfc62"
+        const val RECOGNIZER_REVISION = "b8f84f0b80c529de40b4fbb3544b84fa7233a513"
+
+        private const val DIR = "ppocrv6-small"
+        private const val DETECTOR_FILE = "det.onnx"
+        private const val RECOGNIZER_FILE = "rec.onnx"
         private const val CHARACTERS_ASSET = "ppocrv6_keys.txt"
+
+        private val FILES = mapOf(
+            DETECTOR_FILE to ModelFile(
+                "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx/resolve/$DETECTOR_REVISION/inference.onnx",
+                9_880_512L,
+            ),
+            RECOGNIZER_FILE to ModelFile(
+                "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/$RECOGNIZER_REVISION/inference.onnx",
+                21_159_378L,
+            ),
+        )
 
         private const val REC_HEIGHT = 48
 
@@ -141,22 +157,40 @@ class PaddleOcr private constructor(
         private const val MAX_REC_WIDTH = 3200
         private const val VERTICAL_RATIO = 1.5f
 
-        /** Loads the models that come with the app. */
+        /** Whether its models are on the device, so loading it won't download them. */
+        fun isDownloaded(context: Context) = FILES.all { (name, model) -> file(context, name).length() == model.size }
+
+        /** How many bytes its downloaded models take. */
+        fun downloadedBytes(context: Context) =
+            File(context.noBackupFilesDir, DIR).walk().filter { it.isFile }.sumOf { it.length() }
+
+        /** Deletes its downloaded models, so the next chapter read with it downloads them again. */
+        fun delete(context: Context) = File(context.noBackupFilesDir, DIR).deleteRecursively()
+
+        /** Loads the models, first downloading those that aren't on the device yet. */
         suspend fun load(context: Context): PaddleOcr = withContext(Dispatchers.IO) {
+            FILES.forEach { (name, model) ->
+                val file = file(context, name)
+                if (file.length() != model.size) downloadModelFile(model.url, model.size, file)
+            }
             val environment = OrtEnvironment.getEnvironment()
 
             // Without XNNPACK, which crashed the app on a phone in the middle of reading a page's lines, whose
             // sizes change on every run unlike the bubble detector's
-            fun session(asset: String): OrtSession = environment.createSession(
-                context.assets.open(asset).use { it.readBytes() },
+            fun session(name: String): OrtSession = environment.createSession(
+                file(context, name).path,
                 ortSessionOptions(xnnpack = false),
             )
             // The recognizer's classes are a blank, the characters of the file and a space
             val characters = listOf("") +
                 context.assets.open(CHARACTERS_ASSET).bufferedReader().readLines().filter { it.isNotEmpty() } +
                 listOf(" ")
-            PaddleOcr(session(DETECTOR_ASSET), session(RECOGNIZER_ASSET), characters)
+            PaddleOcr(session(DETECTOR_FILE), session(RECOGNIZER_FILE), characters)
         }
+
+        private fun file(context: Context, name: String) = File(context.noBackupFilesDir, "$DIR/$name")
+
+        private class ModelFile(val url: String, val size: Long)
     }
 }
 

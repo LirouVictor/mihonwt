@@ -10,6 +10,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.translation.TranslationNotifier
 import eu.kanade.translation.recognizer.BaberuOcr
+import eu.kanade.translation.recognizer.PaddleOcr
 import eu.kanade.translation.translator.OfflineTranslator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -36,8 +37,8 @@ data class DownloadedModel(
 )
 
 /**
- * The models the app downloads, Baberu and ML Kit's offline languages, with when each was last used, so those left
- * unused can be deleted. The detector and PP-OCRv6 come with the app and can't be.
+ * The models the app downloads, PP-OCRv6, Baberu and ML Kit's offline languages, with when each was last used, so
+ * those left unused can be deleted. The bubble detector comes with the app and can't be.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -48,19 +49,23 @@ class TranslationModels(
 ) {
 
     suspend fun downloaded(): List<DownloadedModel> = withContext(Dispatchers.IO) {
-        listOfNotNull(baberu()) + offlineLanguages()
+        listOfNotNull(paddle(), baberu()) + offlineLanguages()
     }
+
+    fun markPaddleUsed() = markUsed(PP_OCR)
 
     fun markBaberuUsed() = markUsed(BABERU)
 
     fun markOfflineUsed(language: TargetLanguage) = markUsed(OFFLINE_PREFIX + OfflineTranslator.mlKitLanguage(language))
 
     suspend fun delete(key: String) = withContext(Dispatchers.IO) {
-        if (key == BABERU) {
-            BaberuOcr.delete(context)
-        } else {
-            val model = TranslateRemoteModel.Builder(key.removePrefix(OFFLINE_PREFIX)).build()
-            Tasks.await(RemoteModelManager.getInstance().deleteDownloadedModel(model))
+        when {
+            key == PP_OCR -> PaddleOcr.delete(context)
+            key == BABERU -> BaberuOcr.delete(context)
+            else -> {
+                val model = TranslateRemoteModel.Builder(key.removePrefix(OFFLINE_PREFIX)).build()
+                Tasks.await(RemoteModelManager.getInstance().deleteDownloadedModel(model))
+            }
         }
         preferences.modelLastUsed(key).delete()
         preferences.modelUnusedNoticeShown(key).delete()
@@ -85,6 +90,19 @@ class TranslationModels(
         val lastUsed = preferences.modelLastUsed(key)
         if (!lastUsed.isSet()) lastUsed.set(System.currentTimeMillis())
         return lastUsed.get()
+    }
+
+    private fun paddle(): DownloadedModel? {
+        val bytes = PaddleOcr.downloadedBytes(context)
+        if (bytes == 0L) return null
+        return DownloadedModel(
+            key = PP_OCR,
+            name = context.stringResource(WTMR.strings.ocr_engine_pp_ocr),
+            bytes = bytes,
+            bytesEstimated = false,
+            inUse = preferences.ocrEngine.get() == OcrEngine.PP_OCR,
+            lastUsed = lastUsed(PP_OCR),
+        )
     }
 
     private fun baberu(): DownloadedModel? {
@@ -129,6 +147,7 @@ class TranslationModels(
     companion object {
         const val UNUSED_DAYS = 30
 
+        private const val PP_OCR = "pp_ocr"
         private const val BABERU = "baberu"
         private const val OFFLINE_PREFIX = "mlkit_translate_"
 
