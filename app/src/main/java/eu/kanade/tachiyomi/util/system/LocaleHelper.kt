@@ -1,10 +1,12 @@
 package eu.kanade.tachiyomi.util.system
 
 import android.content.Context
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+import java.text.Collator
 import java.util.Locale
 
 /**
@@ -21,7 +23,8 @@ object LocaleHelper {
         } else if (b == "all") {
             1
         } else {
-            getLocalizedDisplayName(a).compareTo(getLocalizedDisplayName(b))
+            val collator = Collator.getInstance(appLocale())
+            collator.compare(getAppLanguageDisplayName(a), getAppLanguageDisplayName(b))
         }
     }
 
@@ -34,8 +37,25 @@ object LocaleHelper {
             SourcesViewModel.PINNED_KEY -> context.stringResource(MR.strings.pinned_sources)
             "other" -> context.stringResource(MR.strings.other_source)
             "all" -> context.stringResource(MR.strings.multi_lang)
-            else -> getLocalizedDisplayName(lang)
+            else -> getAppLanguageDisplayName(lang)
         }
+    }
+
+    /**
+     * Returns the name of a language code written in the app's language, e.g. "ja" is "Japonês" in Portuguese.
+     */
+    fun getAppLanguageDisplayName(lang: String?): String {
+        if (lang == null) {
+            return ""
+        }
+
+        val appLocale = appLocale()
+        val locale = when (lang) {
+            "zh-CN" -> Locale.forLanguageTag("zh-Hans")
+            "zh-TW" -> Locale.forLanguageTag("zh-Hant")
+            else -> Locale.forLanguageTag(lang)
+        }
+        return locale.getDisplayName(appLocale).replaceFirstChar { it.uppercase(appLocale) }
     }
 
     fun getDisplayName(lang: String): String {
@@ -76,6 +96,12 @@ object LocaleHelper {
             else -> Locale.forLanguageTag(lang)
         }
         return locale!!.getDisplayName(locale).replaceFirstChar { it.uppercase(locale) }
+    }
+
+    private fun appLocale(): Locale {
+        return AppCompatDelegate.getApplicationLocales()[0]
+            ?: LocaleListCompat.getAdjustedDefault()[0]
+            ?: Locale.getDefault()
     }
 
     /**
