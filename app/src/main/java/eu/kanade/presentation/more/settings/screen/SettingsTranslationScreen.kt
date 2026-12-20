@@ -113,15 +113,14 @@ data object SettingsTranslationScreen : SearchableSettings {
             language.displayName,
         ).joinToString(" → ")
 
-        fun applyPreset(
-            translator: TranslationService,
-            reader: OcrEngine = OcrEngine.ML_KIT,
-            target: TargetLanguage = TargetLanguage.PT_BR,
-        ) {
+        fun applyPreset(translator: TranslationService, reader: OcrEngine) {
             with(translationPreferences) {
+                val appLanguage = TargetLanguage.closestTo(context.resources.configuration.locales[0])
+                // English chapters can't be translated into English, so an English app keeps the chosen language
+                val readsEnglish = SourceLanguage.readBy(reader) == SourceLanguage.ENGLISH
+                appLanguage?.takeUnless { readsEnglish && it == TargetLanguage.EN_US }?.let(targetLanguage::set)
                 ocrEngine.set(reader)
                 this.bubbleFinder.set(BubbleFinder.DETECTOR)
-                targetLanguage.set(target)
                 correctText.set(false)
                 translateAhead.set(false)
                 translateOnDownload.set(false)
@@ -140,24 +139,22 @@ data object SettingsTranslationScreen : SearchableSettings {
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(WTMR.strings.pref_setup_offline),
                         subtitle = stringResource(WTMR.strings.pref_setup_offline_summary),
-                        onClick = { applyPreset(TranslationService.OFFLINE) },
+                        onClick = { applyPreset(TranslationService.OFFLINE, OcrEngine.ML_KIT) },
                     ),
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(WTMR.strings.pref_setup_gemini),
                         subtitle = stringResource(WTMR.strings.pref_setup_gemini_summary),
-                        onClick = { applyPreset(TranslationService.GEMINI) },
+                        onClick = { applyPreset(TranslationService.GEMINI, OcrEngine.ML_KIT) },
                     ),
                     Preference.PreferenceItem.TextPreference(
-                        title = stringResource(WTMR.strings.pref_setup_japanese_portuguese),
-                        subtitle = stringResource(WTMR.strings.pref_setup_japanese_summary),
+                        title = stringResource(WTMR.strings.pref_setup_japanese_offline),
+                        subtitle = stringResource(WTMR.strings.pref_setup_japanese_offline_summary),
+                        onClick = { applyPreset(TranslationService.OFFLINE, OcrEngine.CHARSPOT) },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(WTMR.strings.pref_setup_japanese_gemini),
+                        subtitle = stringResource(WTMR.strings.pref_setup_japanese_gemini_summary),
                         onClick = { applyPreset(TranslationService.GEMINI, OcrEngine.CHARSPOT) },
-                    ),
-                    Preference.PreferenceItem.TextPreference(
-                        title = stringResource(WTMR.strings.pref_setup_japanese_english),
-                        subtitle = stringResource(WTMR.strings.pref_setup_japanese_summary),
-                        onClick = {
-                            applyPreset(TranslationService.GEMINI, OcrEngine.CHARSPOT, TargetLanguage.EN_US)
-                        },
                     ),
                 ),
             ),

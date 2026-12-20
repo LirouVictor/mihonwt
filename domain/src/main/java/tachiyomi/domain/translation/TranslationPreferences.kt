@@ -6,6 +6,7 @@ import dev.zacsweers.metro.SingleIn
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
+import java.util.Locale
 
 @Inject
 @SingleIn(AppScope::class)
@@ -157,6 +158,17 @@ enum class TargetLanguage(
 
     // DeepL no longer takes plain "EN" as a target
     EN_US("en-US", "English (US)", "American English", "EN-US"),
+    ;
+
+    companion object {
+        /** The language chapters can be translated into closest to [locale], if any. */
+        fun closestTo(locale: Locale): TargetLanguage? = when (locale.language) {
+            "pt" -> PT_BR
+            "es" -> if (locale.country == "ES") ES_ES else ES_419
+            "en" -> EN_US
+            else -> entries.find { it.tag == locale.language }
+        }
+    }
 }
 
 /**
