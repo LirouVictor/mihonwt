@@ -113,11 +113,15 @@ data object SettingsTranslationScreen : SearchableSettings {
             language.displayName,
         ).joinToString(" → ")
 
-        fun applyPreset(translator: TranslationService) {
+        fun applyPreset(
+            translator: TranslationService,
+            reader: OcrEngine = OcrEngine.ML_KIT,
+            target: TargetLanguage = TargetLanguage.PT_BR,
+        ) {
             with(translationPreferences) {
-                ocrEngine.set(OcrEngine.ML_KIT)
+                ocrEngine.set(reader)
                 this.bubbleFinder.set(BubbleFinder.DETECTOR)
-                targetLanguage.set(TargetLanguage.PT_BR)
+                targetLanguage.set(target)
                 correctText.set(false)
                 translateAhead.set(false)
                 translateOnDownload.set(false)
@@ -142,6 +146,18 @@ data object SettingsTranslationScreen : SearchableSettings {
                         title = stringResource(WTMR.strings.pref_setup_gemini),
                         subtitle = stringResource(WTMR.strings.pref_setup_gemini_summary),
                         onClick = { applyPreset(TranslationService.GEMINI) },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(WTMR.strings.pref_setup_japanese_portuguese),
+                        subtitle = stringResource(WTMR.strings.pref_setup_japanese_summary),
+                        onClick = { applyPreset(TranslationService.GEMINI, OcrEngine.CHARSPOT) },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(WTMR.strings.pref_setup_japanese_english),
+                        subtitle = stringResource(WTMR.strings.pref_setup_japanese_summary),
+                        onClick = {
+                            applyPreset(TranslationService.GEMINI, OcrEngine.CHARSPOT, TargetLanguage.EN_US)
+                        },
                     ),
                 ),
             ),

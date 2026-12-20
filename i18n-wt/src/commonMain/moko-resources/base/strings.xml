@@ -61,11 +61,14 @@
     <string name="pref_model_choose">Tap to choose</string>
     <string name="pref_model_search">Search or type a name</string>
     <string name="pref_model_list_error">Couldn\'t load the models: %1$s</string>
-    <string name="pref_group_quick_setup">Quick setup · Brazilian Portuguese</string>
-    <string name="pref_setup_offline">Apply offline settings</string>
+    <string name="pref_group_quick_setup">Quick setup</string>
+    <string name="pref_setup_offline">English → Portuguese (Brazil), offline</string>
     <string name="pref_setup_offline_summary">Uses ML Kit and the local detector. Turns off review and automatic translation. Downloads language data on first use. No key needed.</string>
-    <string name="pref_setup_gemini">Apply Gemini settings</string>
+    <string name="pref_setup_gemini">English → Portuguese (Brazil), Gemini</string>
     <string name="pref_setup_gemini_summary">Uses ML Kit and the local detector. Turns off separate review and automatic translation. Sends images to Gemini. Check your key and model below.</string>
+    <string name="pref_setup_japanese_portuguese">Japanese raws → Portuguese (Brazil), Gemini</string>
+    <string name="pref_setup_japanese_english">Japanese raws → English (US), Gemini</string>
+    <string name="pref_setup_japanese_summary">Uses the charspot reader (44 MB download on first use) and the local detector. Turns off automatic translation. Sends images to Gemini. Check your key and model below.</string>
     <string name="pref_group_reading">Reading the pages</string>
     <string name="pref_ocr_engine">Who reads the text</string>
     <string name="ocr_engine_ml_kit">ML Kit</string>
