@@ -121,12 +121,19 @@ fun textBoxes(rows: Array<FloatArray>, pageScale: Float): List<TextBox> {
 }
 
 /** The area this box shares with [other], over the area the two cover together. */
-private fun TextBox.overlapShare(other: TextBox): Float {
+internal fun TextBox.overlapShare(other: TextBox): Float {
     val width = (min(right, other.right) - max(left, other.left)).coerceAtLeast(0f)
     val height = (min(bottom, other.bottom) - max(top, other.top)).coerceAtLeast(0f)
     val shared = width * height
     val area = (right - left) * (bottom - top) + (other.right - other.left) * (other.bottom - other.top)
     return shared / (area - shared)
+}
+
+/** The share of this box's area inside [other]. */
+internal fun TextBox.shareInside(other: TextBox): Float {
+    val width = min(right, other.right) - max(left, other.left)
+    val height = min(bottom, other.bottom) - max(top, other.top)
+    return max(width, 0f) * max(height, 0f) / ((right - left) * (bottom - top))
 }
 
 /**
@@ -378,7 +385,7 @@ private const val LABEL_TEXT_OUTSIDE_BUBBLE = 2
 // With pages shrunk in halves, 0.35 found the dense columns of a Japanese chapter and fewer empty boxes than 0.4 did
 // before on English ones
 private const val MIN_TEXT_SCORE = 0.35f
-private const val MAX_SAME_TEXT_OVERLAP = 0.5f
+internal const val MAX_SAME_TEXT_OVERLAP = 0.5f
 
 // PaddleOCR's own ratio for reading a line as a column
 private const val MIN_COLUMN_RATIO = 1.5f

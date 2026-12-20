@@ -19,7 +19,6 @@ import java.io.File
 import java.nio.FloatBuffer
 import kotlin.math.ceil
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -173,11 +172,6 @@ class CharspotOcr private constructor(
  */
 internal fun outermostBoxes(boxes: List<TextBox>): List<TextBox> {
     fun TextBox.area() = (right - left) * (bottom - top)
-    fun TextBox.shareInside(other: TextBox): Float {
-        val width = min(right, other.right) - max(left, other.left)
-        val height = min(bottom, other.bottom) - max(top, other.top)
-        return max(width, 0f) * max(height, 0f) / area()
-    }
     return boxes.filterNot { box ->
         boxes.any { other -> other.area() > box.area() && box.shareInside(other) >= MIN_SHARE_INSIDE }
     }
