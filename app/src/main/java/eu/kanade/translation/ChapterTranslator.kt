@@ -44,6 +44,7 @@ import eu.kanade.translation.model.joinLines
 import eu.kanade.translation.model.onlinePageName
 import eu.kanade.translation.recognizer.BaberuOcr
 import eu.kanade.translation.recognizer.BubbleDetector
+import eu.kanade.translation.recognizer.CharspotOcr
 import eu.kanade.translation.recognizer.Letter
 import eu.kanade.translation.recognizer.LightPixels
 import eu.kanade.translation.recognizer.OcrSpelling
@@ -63,6 +64,7 @@ import eu.kanade.translation.recognizer.fixLetteringMistakes
 import eu.kanade.translation.recognizer.grownIntoBubble
 import eu.kanade.translation.recognizer.inBubble
 import eu.kanade.translation.recognizer.inReadingOrder
+import eu.kanade.translation.recognizer.isCjk
 import eu.kanade.translation.recognizer.isCorrectionOf
 import eu.kanade.translation.recognizer.isStripPiece
 import eu.kanade.translation.recognizer.joinedText
@@ -356,8 +358,11 @@ class ChapterTranslator(
                         // Baberu only rereads bubbles the detector found
                         val baberu = detector?.let { baberuOcr() }
                         if (baberu != null) models.markBaberuUsed()
+                        val charspot = detector?.let { charspotOcr() }
+                        if (charspot != null) models.markCharspotUsed()
                         times.ocrEngine = context.stringResource(
                             when {
+                                charspot != null -> WTMR.strings.ocr_engine_charspot
                                 ocr != null -> WTMR.strings.ocr_engine_pp_ocr
                                 baberu != null -> WTMR.strings.ocr_engine_baberu
                                 else -> WTMR.strings.ocr_engine_ml_kit
@@ -383,6 +388,7 @@ class ChapterTranslator(
                             detector,
                             ocr,
                             baberu,
+                            charspot,
                             fixText,
                             times,
                             joinsSeams = !findsText,
@@ -672,6 +678,7 @@ class ChapterTranslator(
         detector: BubbleDetector?,
         paddleOcr: PaddleOcr?,
         baberu: BaberuOcr?,
+        charspot: CharspotOcr?,
         fixText: (String) -> String,
         times: Times,
         joinsSeams: Boolean,
@@ -722,7 +729,9 @@ class ChapterTranslator(
                 textBoxes?.let { boxesWithoutWords(it, words) }?.forEach { box ->
                     val rereadStart = TimeSource.Monotonic.markNow()
                     val firstLine = (words.maxOfOrNull { it.line } ?: -1) + 1
-                    words = words + if (paddleOcr != null) {
+                    words = words + if (charspot != null) {
+                        listOfNotNull(readBox(bitmap, box, charspot, firstLine))
+                    } else if (paddleOcr != null) {
                         readBox(bitmap, box, paddleOcr, firstLine)
                     } else {
                         readBox(bitmap, box, ocrScale, firstLine)
@@ -742,9 +751,13 @@ class ChapterTranslator(
                     .inReadingOrder(translation.isRightToLeft())
                     .withOverlapsJoined()
                     .let { blocks ->
-                        if (baberu == null || textBoxes == null) return@let blocks
+                        if (textBoxes == null) return@let blocks
                         val rereadStart = TimeSource.Monotonic.markNow()
-                        rereadWithBaberu(bitmap, blocks, textBoxes, baberu)
+                        when {
+                            baberu != null -> rereadWithBaberu(bitmap, blocks, textBoxes, baberu)
+                            charspot != null -> rereadWithCharspot(bitmap, blocks, textBoxes, charspot)
+                            else -> return@let blocks
+                        }
                             .also { rereadMs = rereadStart.elapsedNow().inWholeMilliseconds }
                     }
                     .mapTo(mutableListOf()) { block ->
@@ -752,7 +765,7 @@ class ChapterTranslator(
                             .withToneBubble(bitmap, found)
                             .let { it.copy(text = fixText(it.text)) }
                     }
-                // Baberu's rereading counts as OCR rather than finding bubbles
+                // Rereading bubbles counts as OCR rather than finding them
                 times.ocr.addAndGet(rereadMs)
                 times.bubbles.addAndGet(groupStart.elapsedNow().inWholeMilliseconds - rereadMs)
                 if (page.blocks.isNotEmpty()) {
@@ -1053,6 +1066,8 @@ class ChapterTranslator(
 
     private var baberuOcr: BaberuOcr? = null
 
+    private var charspotOcr: CharspotOcr? = null
+
     private val spelling by lazy { OcrSpelling.load(context) }
 
     private fun isGlossaryTerm(term: String) = isGlossaryTerm(term, spelling::isWord)
@@ -1066,7 +1081,7 @@ class ChapterTranslator(
      * it can't be loaded, as without a connection, says why and returns null, so ML Kit reads the chapter.
      */
     private suspend fun paddleOcr(): PaddleOcr? {
-        if (translationPreferences.ocrEngine.get() != OcrEngine.PP_OCR) return null
+        if (!translationPreferences.ocrEngine.get().readsWithPaddle) return null
         paddleOcr?.let { return it }
         if (!PaddleOcr.isDownloaded(context)) {
             val message = context.stringResource(WTMR.strings.translation_pp_ocr_downloading)
@@ -1100,6 +1115,31 @@ class ChapterTranslator(
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)
             val message = context.stringResource(WTMR.strings.translation_baberu_unavailable, e.message ?: e.toString())
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+            null
+        }
+    }
+
+    /**
+     * Returns manga-ocr-charspot when it is chosen to read the bubbles, loading it the first time, which downloads its
+     * model. When it can't be loaded, as without a connection, says why and returns null, so PP-OCRv6's reading stays.
+     */
+    private suspend fun charspotOcr(): CharspotOcr? {
+        if (translationPreferences.ocrEngine.get() != OcrEngine.CHARSPOT) return null
+        charspotOcr?.let { return it }
+        if (!CharspotOcr.isDownloaded(context)) {
+            val message = context.stringResource(WTMR.strings.translation_charspot_downloading)
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+        }
+        return try {
+            CharspotOcr.load(context).also { charspotOcr = it }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.ERROR, e)
+            val message = context.stringResource(
+                WTMR.strings.translation_charspot_unavailable,
+                e.message ?: e.toString(),
+            )
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
             null
         }
@@ -1338,17 +1378,57 @@ class ChapterTranslator(
         val reread = boxesToReread(blocks, boxes)
         return blocks.mapIndexed { i, block ->
             val box = reread[i] ?: return@mapIndexed block
-            val left = (box.left - BABERU_MARGIN).toInt().coerceIn(0, page.width - 1)
-            val top = (box.top - BABERU_MARGIN).toInt().coerceIn(0, page.height - 1)
-            val right = ceil(box.right + BABERU_MARGIN).toInt().coerceIn(left + 1, page.width)
-            val bottom = ceil(box.bottom + BABERU_MARGIN).toInt().coerceIn(top + 1, page.height)
-            val crop = Bitmap.createBitmap(page, left, top, right - left, bottom - top)
-            val text = try {
-                baberu.read(crop)
-            } finally {
-                if (crop !== page) crop.recycle()
-            }
+            val text = readAround(page, box) { baberu.read(it) }
             if (isCorrectionOf(block.text, text)) block.copy(text = text) else block
+        }
+    }
+
+    /**
+     * Returns [blocks] with the Japanese text of each one alone in a box of [boxes] read again by [charspot], which
+     * also reads the lines OCR missed, in order. Text without Japanese or Chinese letters stays as OCR read it.
+     */
+    private fun rereadWithCharspot(
+        page: Bitmap,
+        blocks: List<TranslationBlock>,
+        boxes: List<TextBox>,
+        charspot: CharspotOcr,
+    ): List<TranslationBlock> {
+        val reread = boxesToReread(blocks, boxes)
+        return blocks.mapIndexed { i, block ->
+            val box = reread[i] ?: return@mapIndexed block
+            if (!block.text.any(Char::isCjk)) return@mapIndexed block
+            val text = readAround(page, box) { charspot.read(it) }.text
+            if (text.any(Char::isCjk)) block.copy(text = text) else block
+        }
+    }
+
+    /** Returns the word [charspot] reads in [box], whose text OCR missed, on line [line]. */
+    private fun readBox(page: Bitmap, box: TextBox, charspot: CharspotOcr, line: Int): Word? {
+        val reading = readAround(page, box) { charspot.read(it) }
+        if (!reading.text.any(Char::isCjk)) return null
+        return Word(
+            text = reading.text,
+            x = box.left,
+            y = box.top,
+            width = box.right - box.left,
+            height = box.bottom - box.top,
+            letterHeight = reading.letterSize,
+            line = line,
+            angle = 0f,
+        )
+    }
+
+    /** Returns what [read] finds in [box] cropped out of [page] with a little room around it. */
+    private fun <T> readAround(page: Bitmap, box: TextBox, read: (Bitmap) -> T): T {
+        val left = (box.left - REREAD_MARGIN).toInt().coerceIn(0, page.width - 1)
+        val top = (box.top - REREAD_MARGIN).toInt().coerceIn(0, page.height - 1)
+        val right = ceil(box.right + REREAD_MARGIN).toInt().coerceIn(left + 1, page.width)
+        val bottom = ceil(box.bottom + REREAD_MARGIN).toInt().coerceIn(top + 1, page.height)
+        val crop = Bitmap.createBitmap(page, left, top, right - left, bottom - top)
+        return try {
+            read(crop)
+        } finally {
+            if (crop !== page) crop.recycle()
         }
     }
 
@@ -1531,8 +1611,8 @@ class ChapterTranslator(
         const val MIN_STACKED_LETTERS = 2
         const val MAX_STACKED_WORD_ANGLE = 45f
 
-        // As much room around a box as Baberu was tested with
-        const val BABERU_MARGIN = 4
+        // As much room around a box as Baberu and manga-ocr-charspot were tested with
+        const val REREAD_MARGIN = 4
 
         // Letters of English words count far more than other letters, which a bubble's outline also gives
         const val ENGLISH_LETTER_WEIGHT = 10

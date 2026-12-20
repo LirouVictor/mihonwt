@@ -113,6 +113,14 @@ enum class OcrEngine {
 
     /** ML Kit's lines with the text of each bubble read again by Baberu, a model trained on manga lettering. */
     BABERU,
+
+    /** PP-OCRv6's lines with the text of each bubble read again by manga-ocr-charspot, for Japanese manga. */
+    CHARSPOT,
+    ;
+
+    /** Whether it reads the pages with PP-OCRv6. */
+    val readsWithPaddle: Boolean
+        get() = this == PP_OCR || this == CHARSPOT
 }
 
 /** Typeface of the translated text in the reader, with its [displayName]. */

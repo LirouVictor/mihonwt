@@ -89,6 +89,7 @@ data object SettingsTranslationScreen : SearchableSettings {
             OcrEngine.ML_KIT to stringResource(WTMR.strings.ocr_engine_ml_kit),
             OcrEngine.PP_OCR to stringResource(WTMR.strings.ocr_engine_pp_ocr),
             OcrEngine.BABERU to stringResource(WTMR.strings.ocr_engine_baberu),
+            OcrEngine.CHARSPOT to stringResource(WTMR.strings.ocr_engine_charspot),
         )
         val serviceNames = TranslationService.entries.associateWith {
             when (it) {
@@ -154,6 +155,7 @@ data object SettingsTranslationScreen : SearchableSettings {
                                 OcrEngine.ML_KIT -> stringResource(WTMR.strings.ocr_engine_ml_kit_summary)
                                 OcrEngine.PP_OCR -> stringResource(WTMR.strings.ocr_engine_pp_ocr_summary)
                                 OcrEngine.BABERU -> stringResource(WTMR.strings.ocr_engine_baberu_summary)
+                                OcrEngine.CHARSPOT -> stringResource(WTMR.strings.ocr_engine_charspot_summary)
                             }
                         },
                     ),

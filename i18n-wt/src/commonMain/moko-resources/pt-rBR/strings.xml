@@ -77,6 +77,10 @@
     <string name="ocr_engine_baberu_summary">O ML Kit acha as linhas, e o Baberu, um modelo treinado com letreiro de mangá, relê cada balão que o detector encontrou. Precisa do detector de balões. Baixa cerca de 158 MB na primeira vez; lento.</string>
     <string name="translation_baberu_downloading">Baixando o Baberu (cerca de 158 MB)…</string>
     <string name="translation_baberu_unavailable">Baberu indisponível, lendo só com o ML Kit: %1$s</string>
+    <string name="ocr_engine_charspot">PP-OCRv6 + charspot (japonês)</string>
+    <string name="ocr_engine_charspot_summary">Para mangá em japonês: o PP-OCRv6 acha as linhas, e o manga-ocr-charspot relê cada balão que o detector encontrou, na ordem de leitura e sem furigana. Precisa do detector de balões. Baixa cerca de 75 MB na primeira vez. O modelo é livre só para uso não comercial.</string>
+    <string name="translation_charspot_downloading">Baixando o manga-ocr-charspot (cerca de 44 MB)…</string>
+    <string name="translation_charspot_unavailable">manga-ocr-charspot indisponível, lendo só com o PP-OCRv6: %1$s</string>
     <string name="pref_bubble_finder">Quem encontra os balões</string>
     <string name="bubble_finder_detector">Detector no aparelho</string>
     <string name="bubble_finder_gemini">Gemini, pela imagem</string>
@@ -113,6 +117,7 @@
     <string name="translation_notifier_failed_many">Não foi possível traduzir %1$d capítulos</string>
     <string name="pref_group_downloaded_models">Modelos baixados</string>
     <string name="translation_model_baberu">Baberu (leitura dos balões)</string>
+    <string name="translation_model_charspot">manga-ocr-charspot (balões em japonês)</string>
     <string name="translation_model_offline">Tradutor offline: %1$s</string>
     <string name="translation_model_size_about">cerca de %1$s</string>
     <string name="translation_model_in_use">em uso</string>
