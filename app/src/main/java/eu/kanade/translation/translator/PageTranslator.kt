@@ -112,18 +112,22 @@ abstract class PageTranslator {
     class QuotaExceededException(val service: String) : IOException("$service quota exceeded")
 
     companion object {
-        /** Returns the translator for [service]. [customBaseUrl] is only used by [TranslationService.CUSTOM]. */
+        /**
+         * Returns the translator for [service], from [source] into [language]. [customBaseUrl] is only used by
+         * [TranslationService.CUSTOM]. Language models tell the source language from the text themselves.
+         */
         fun create(
             service: TranslationService,
             apiKey: String,
             model: String,
             customBaseUrl: String,
             language: TargetLanguage,
+            source: SourceLanguage,
         ): PageTranslator {
             return when (service) {
                 TranslationService.GEMINI -> GeminiTranslator(apiKey = apiKey, model = model, language = language)
-                TranslationService.DEEPL -> DeepLTranslator(apiKey = apiKey, language = language)
-                TranslationService.OFFLINE -> OfflineTranslator(language)
+                TranslationService.DEEPL -> DeepLTranslator(apiKey = apiKey, language = language, source = source)
+                TranslationService.OFFLINE -> OfflineTranslator(language, source)
                 TranslationService.CUSTOM -> OpenAiCompatibleTranslator(customBaseUrl, apiKey, model, language)
                 TranslationService.GROQ, TranslationService.OPENROUTER, TranslationService.CEREBRAS ->
                     OpenAiCompatibleTranslator(service.baseUrl!!, apiKey, model, language)

@@ -1,0 +1,16 @@
+{
+  "uniqueId": "huggingface.co:muscgab:manga-ocr-charspot-small",
+  "artifactVersion": "72ca292",
+  "name": "manga-ocr-charspot-small",
+  "description": "Model that reads the Japanese text of each bubble, downloaded on first use. Its code is under Apache-2.0, its weights under CC BY-NC-SA 4.0.",
+  "website": "https://huggingface.co/muscgab/manga-ocr-charspot-small",
+  "developers": [
+    {
+      "name": "muscgab"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0",
+    "CC-BY-NC-SA-4.0"
+  ]
+}

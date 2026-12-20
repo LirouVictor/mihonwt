@@ -178,8 +178,8 @@ abstract class LanguageModelTranslator(private val language: TargetLanguage) : P
      * Returns the names and recurring terms of [series] the model knows, as characters, places, groups and attacks,
      * with how translations usually give them, or none when it doesn't know the series.
      */
-    suspend fun seriesTerms(series: String): Map<String, String> =
-        request(seriesTermsPrompt(language), series, emptyMap(), {}, SERIES_TERMS_SCHEMA).terms()
+    suspend fun seriesTerms(series: String, source: SourceLanguage): Map<String, String> =
+        request(seriesTermsPrompt(language, source), series, emptyMap(), {}, SERIES_TERMS_SCHEMA).terms()
 
     private fun JsonObject.terms(): Map<String, String> =
         (this["glossary"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { entry ->
@@ -321,11 +321,19 @@ abstract class LanguageModelTranslator(private val language: TargetLanguage) : P
             """,
         ).jsonObject
 
-        private fun seriesTermsPrompt(language: TargetLanguage) = """
-            You help translate a comic from English into ${language.englishName}. The user gives its title. Under "glossary", list the names and recurring terms of this series that a translation must keep consistent: its main and recurring characters, by their full names and by the short names they are usually called, and its places, groups, ships, powers and attacks.
-            Give each "term" as English releases write it, and its "translation" as ${language.englishName} releases usually give it; names usually stay as they are.
-            List at most 150, the most important first. If you don't know this series, return an empty list rather than guessing.
-        """.trimIndent()
+        private fun seriesTermsPrompt(language: TargetLanguage, source: SourceLanguage): String {
+            val (termSpelling, names) = when (source) {
+                SourceLanguage.ENGLISH -> "as English releases write it" to "names usually stay as they are"
+                SourceLanguage.JAPANESE ->
+                    "as the original Japanese text writes it, in kanji or kana" to
+                        "names in their usual romanization, as 虎杖 is Itadori"
+            }
+            return """
+                You help translate a comic from ${source.englishName} into ${language.englishName}. The user gives its title. Under "glossary", list the names and recurring terms of this series that a translation must keep consistent: its main and recurring characters, by their full names and by the short names they are usually called, and its places, groups, ships, powers and attacks.
+                Give each "term" $termSpelling, and its "translation" as ${language.englishName} releases usually give it; $names.
+                List at most 150, the most important first. If you don't know this series, return an empty list rather than guessing.
+            """.trimIndent()
+        }
 
         private fun findTextPrompt(language: TargetLanguage) = """
             You translate comics (manga, manhwa, manhua) from their page images.
