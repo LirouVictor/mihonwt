@@ -13,6 +13,7 @@ import eu.kanade.translation.recognizer.BaberuOcr
 import eu.kanade.translation.recognizer.CharspotOcr
 import eu.kanade.translation.recognizer.PaddleOcr
 import eu.kanade.translation.translator.OfflineTranslator
+import eu.kanade.translation.translator.SourceLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tachiyomi.core.common.i18n.stringResource
@@ -60,6 +61,8 @@ class TranslationModels(
     fun markCharspotUsed() = markUsed(CHARSPOT)
 
     fun markOfflineUsed(language: TargetLanguage) = markUsed(OFFLINE_PREFIX + OfflineTranslator.mlKitLanguage(language))
+
+    fun markOfflineUsed(source: SourceLanguage) = markUsed(OFFLINE_PREFIX + source.mlKitCode)
 
     suspend fun delete(key: String) = withContext(Dispatchers.IO) {
         when {
@@ -139,11 +142,15 @@ class TranslationModels(
         val downloaded = Tasks.await(
             RemoteModelManager.getInstance().getDownloadedModels(TranslateRemoteModel::class.java),
         )
-        val languageInUse = OfflineTranslator.mlKitLanguage(preferences.targetLanguage.get())
-            .takeIf { preferences.service.get() == TranslationService.OFFLINE }
+        val languagesInUse = if (preferences.service.get() == TranslationService.OFFLINE) {
+            val source = SourceLanguage.readBy(preferences.ocrEngine.get())
+            setOf(OfflineTranslator.mlKitLanguage(preferences.targetLanguage.get()), source.mlKitCode)
+        } else {
+            emptySet()
+        }
         return downloaded
             .map { it.language }
-            // English, the language chapters are translated from, comes with ML Kit
+            // English comes with ML Kit
             .filter { it != TranslateLanguage.ENGLISH }
             .sorted()
             .map { language ->
@@ -155,7 +162,7 @@ class TranslationModels(
                     name = context.stringResource(WTMR.strings.translation_model_offline, languageName),
                     bytes = OFFLINE_LANGUAGE_BYTES,
                     bytesEstimated = true,
-                    inUse = language == languageInUse,
+                    inUse = language in languagesInUse,
                     lastUsed = lastUsed(key),
                 )
             }

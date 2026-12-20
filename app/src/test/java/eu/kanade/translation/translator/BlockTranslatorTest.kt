@@ -89,4 +89,32 @@ class BlockTranslatorTest {
         val translations = listOf("Me empresta seu poder!!", "Por favor, vovó turbo!!", "Me empresta seu poder!!")
         assertEquals(emptySet<Int>(), leakedTranslations(sources, translations))
     }
+
+    @Test
+    fun `japanese glossary terms are kept inside running text`() {
+        val glossary = mapOf("虎杖" to "Itadori", "釘崎" to "Kugisaki")
+        val text = "やーい釘崎もバカって言われた虎杖".withTermsKept(glossaryPattern(glossary.keys), glossary)
+        assertEquals("やーい<keep>Kugisaki</keep>もバカって言われた<keep>Itadori</keep>", text)
+    }
+
+    @Test
+    fun `translations of japanese blocks as long as usual are kept`() {
+        val sources = listOf("そんじゃ誰もいねえ平野まで連れてくか", "ばーか", "犯人がそこまでノコノコ着いてくる馬鹿だったらいいんだけどな")
+        val translations = listOf(
+            "Então vamos levar ela para um campo aberto onde não tenha ninguém.",
+            "Idiota.",
+            "Seria ótimo se o culpado fosse idiota o suficiente para vir atrás da gente.",
+        )
+        assertEquals(emptySet<Int>(), leakedTranslations(sources, translations))
+    }
+
+    @Test
+    fun `a japanese block translated with its neighbor's words is found`() {
+        val sources = listOf("ばーか", "犯人がそこまでノコノコ着いてくる馬鹿だったらいいんだけどな")
+        val translations = listOf(
+            "Idiota. Seria ótimo se o culpado fosse idiota o suficiente para vir atrás da gente.",
+            "Seria ótimo se o culpado fosse idiota o suficiente para vir atrás da gente.",
+        )
+        assertEquals(setOf(0, 1), leakedTranslations(sources, translations))
+    }
 }

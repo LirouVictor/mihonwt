@@ -1,5 +1,6 @@
 package eu.kanade.translation.translator
 
+import eu.kanade.translation.recognizer.isCjk
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -14,10 +15,11 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import tachiyomi.domain.translation.TargetLanguage
 import java.io.IOException
 
-/** Translates with DeepL's API into [language]. */
+/** Translates with DeepL's API from [source] into [language]. */
 class DeepLTranslator(
     private val apiKey: String,
     private val language: TargetLanguage,
+    private val source: SourceLanguage,
 ) : BlockTranslator() {
 
     override val name = "DeepL"
@@ -75,7 +77,7 @@ class DeepLTranslator(
     ): List<String> {
         val body = buildJsonObject {
             putJsonArray("text") { chunk.forEach { add(it) } }
-            put("source_lang", "EN")
+            put("source_lang", source.deepLCode)
             put("target_lang", language.deepLCode)
             put("formality", "prefer_less")
             // Each block is otherwise translated on its own. Context isn't billed
@@ -108,11 +110,16 @@ class DeepLTranslator(
     }
 }
 
-/** Matches any of [terms] as whole words, longest first so a name isn't cut short by a shorter one inside it. */
+/**
+ * Matches any of [terms] as whole words, longest first so a name isn't cut short by a shorter one inside it. Japanese
+ * runs its words together, so a term ending in kanji or kana matches wherever it is lettered.
+ */
 internal fun glossaryPattern(terms: Collection<String>): Regex? {
     val words = terms.filter { it.isNotBlank() }.sortedByDescending { it.length }
     if (words.isEmpty()) return null
-    return Regex(words.joinToString("|", """\b(?:""", """)\b""") { Regex.escape(it) }, RegexOption.IGNORE_CASE)
+    fun boundary(char: Char) = if (char.isLetterOrDigit() && !char.isCjk()) """\b""" else ""
+    val alternatives = words.joinToString("|") { boundary(it.first()) + Regex.escape(it) + boundary(it.last()) }
+    return Regex(alternatives, RegexOption.IGNORE_CASE)
 }
 
 /**

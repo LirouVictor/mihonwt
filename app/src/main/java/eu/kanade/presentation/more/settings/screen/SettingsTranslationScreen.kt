@@ -23,6 +23,7 @@ import eu.kanade.translation.data.TranslationModels
 import eu.kanade.translation.presentation.ModelPickerDialog
 import eu.kanade.translation.translator.LanguageModelTranslator
 import eu.kanade.translation.translator.PageTranslator
+import eu.kanade.translation.translator.SourceLanguage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -77,8 +78,9 @@ data object SettingsTranslationScreen : SearchableSettings {
                     val apiKey = ApiKeyCipher.decrypt(translationPreferences.apiKey(picked).get())
                     val customBaseUrl = translationPreferences.customBaseUrl.get()
                     val language = translationPreferences.targetLanguage.get()
-                    (PageTranslator.create(picked, apiKey, "", customBaseUrl, language) as LanguageModelTranslator)
-                        .models()
+                    val source = SourceLanguage.readBy(translationPreferences.ocrEngine.get())
+                    val translator = PageTranslator.create(picked, apiKey, "", customBaseUrl, language, source)
+                    (translator as LanguageModelTranslator).models()
                 },
                 onConfirm = modelPref::set,
                 onDismissRequest = { pickingModelFor = null },

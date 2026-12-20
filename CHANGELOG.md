@@ -12,7 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Added
-- Read raw Japanese manga with a new reader option made for Japanese bubbles, which reads lines the other readers miss.
+- Read raw Japanese manga with a new reader option made for Japanese bubbles, which reads lines the other readers miss. With it, DeepL and the offline translator translate from Japanese, the series glossary keeps names consistent, and the English-only text fixes and review are skipped.
 - Apply offline or Gemini settings for Brazilian Portuguese in one tap, with automatic translation off.
 - Open the translation or review service’s website from settings to get a missing API key.
 - See the downloaded translation models in settings, with their size, and delete them; the app asks to delete one left unused for 30 days.

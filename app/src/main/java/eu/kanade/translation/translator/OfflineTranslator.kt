@@ -2,7 +2,6 @@ package eu.kanade.translation.translator
 
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.common.model.DownloadConditions
-import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslatorOptions
 import kotlinx.coroutines.Dispatchers
@@ -10,10 +9,13 @@ import kotlinx.coroutines.withContext
 import tachiyomi.domain.translation.TargetLanguage
 
 /**
- * Translates on the device with ML Kit into [language], downloading the language models, about 30 MB each, on first
- * use.
+ * Translates on the device with ML Kit from [source] into [language], downloading the language models, about 30 MB
+ * each, on first use.
  */
-class OfflineTranslator(private val language: TargetLanguage) : BlockTranslator() {
+class OfflineTranslator(
+    private val language: TargetLanguage,
+    private val source: SourceLanguage,
+) : BlockTranslator() {
 
     override val name = "ML Kit"
 
@@ -25,7 +27,7 @@ class OfflineTranslator(private val language: TargetLanguage) : BlockTranslator(
     ): List<String> {
         return withContext(Dispatchers.IO) {
             val options = TranslatorOptions.Builder()
-                .setSourceLanguage(TranslateLanguage.ENGLISH)
+                .setSourceLanguage(source.mlKitCode)
                 .setTargetLanguage(mlKitLanguage(language))
                 .build()
             Translation.getClient(options).use { translator ->

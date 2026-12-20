@@ -64,6 +64,7 @@ import eu.kanade.translation.recognizer.fixLetteringMistakes
 import eu.kanade.translation.recognizer.grownIntoBubble
 import eu.kanade.translation.recognizer.inBubble
 import eu.kanade.translation.recognizer.inReadingOrder
+import eu.kanade.translation.recognizer.isCjk
 import eu.kanade.translation.recognizer.isCorrectionOf
 import eu.kanade.translation.recognizer.isStripPiece
 import eu.kanade.translation.recognizer.joinedText
@@ -85,6 +86,7 @@ import eu.kanade.translation.translator.GeminiTranslator
 import eu.kanade.translation.translator.LanguageModelTranslator
 import eu.kanade.translation.translator.OpenAiCompatibleTranslator
 import eu.kanade.translation.translator.PageTranslator
+import eu.kanade.translation.translator.SourceLanguage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -302,7 +304,8 @@ class ChapterTranslator(
             translation.status = Translation.State.TRANSLATING
             translation.progress = null
             val times = Times()
-            val translator = createTranslator()
+            val source = SourceLanguage.readBy(translationPreferences.ocrEngine.get())
+            val translator = createTranslator(source)
             val service = translationPreferences.service.get()
             val translatedWith = translator.name +
                 translationPreferences.model(service).get().takeIf { service.hasModels }?.let { " ($it)" }.orEmpty()
@@ -313,13 +316,20 @@ class ChapterTranslator(
             val done = partialTranslations.value[chapterId].orEmpty().toMutableMap()
             val images = recognizedImages.getOrPut(chapterId) { ConcurrentHashMap() }
             val language = translationPreferences.targetLanguage.get()
-            if (service == TranslationService.OFFLINE) models.markOfflineUsed(language)
+            if (service == TranslationService.OFFLINE) {
+                models.markOfflineUsed(language)
+                models.markOfflineUsed(source)
+            }
             // Glossaries saved before single English words were left out drop them now
             val glossary = provider.getGlossary(mangaDir, language).filterKeys(::isGlossaryTerm).toMutableMap()
-            // A series is looked up once per run of the app while its glossary is empty, so a series nothing knows
-            // isn't asked about again for every chapter
-            if (glossary.isEmpty() && lookedUpSeries.add(translation.manga.id)) {
-                glossary += lookUpGlossary(translation.manga.title, translator)
+            // A series is looked up once per run of the app while its glossary has no terms in the chapter's
+            // language, so a series nothing knows isn't asked about again for every chapter. Japanese terms are in
+            // kanji or kana, English ones in letters
+            val hasSourceTerms = glossary.keys.any { term ->
+                term.any(Char::isCjk) == (source == SourceLanguage.JAPANESE)
+            }
+            if (!hasSourceTerms && lookedUpSeries.add(translation.manga.id to source)) {
+                glossary += lookUpGlossary(translation.manga.title, translator, source)
             }
             // Names are the same in any language, so those a glossary in another language knows fix OCR here too
             val glossaryTerms = provider.getGlossaryTerms(mangaDir).filter(::isGlossaryTerm) + glossary.keys
@@ -327,8 +337,12 @@ class ChapterTranslator(
                 provider.getTranslationFileName(translation.chapter.name, translation.chapter.scanlator)
             val seenWords = provider.getSeenWords(mangaDir).toMutableMap()
             val readWords = ConcurrentHashMap.newKeySet<String>()
-            // A translator that reads the pages fixes OCR's mistakes itself
-            val correctors = if (!translator.readsImages && translationPreferences.correctText.get()) {
+            // A translator that reads the pages fixes OCR's mistakes itself, and reviewers only fix English
+            val correctors = if (
+                !translator.readsImages &&
+                source == SourceLanguage.ENGLISH &&
+                translationPreferences.correctText.get()
+            ) {
                 reviewers()
             } else {
                 emptyList()
@@ -370,16 +384,22 @@ class ChapterTranslator(
                         )
                         val learnedNames = seenWords.filterValues { it != chapterFileName }.keys
                         val names = OcrSpelling.namesOf(glossaryTerms) + learnedNames
-                        // Only words left unknown after fixing are kept, so a misreading fixed once isn't taken for a name
-                        val fixText = { text: String ->
-                            // Lettering fixes run again on the whole block, as they need the line after an ellipsis
-                            spelling.fix(
-                                text.fixLetteringMistakes().withoutStrayMarks(),
-                                names,
-                                anyLetter = names.isNotEmpty(),
-                                seen = seenWords.keys + readWords,
-                            )
-                                .also { readWords += spelling.unknownWords(it) }
+                        val fixText: (String) -> String = when (source) {
+                            // Only words left unknown after fixing are kept, so a misreading fixed once isn't taken
+                            // for a name
+                            SourceLanguage.ENGLISH -> { text ->
+                                // Lettering fixes run again on the whole block, as they need the line after an
+                                // ellipsis
+                                spelling.fix(
+                                    text.fixLetteringMistakes().withoutStrayMarks(),
+                                    names,
+                                    anyLetter = names.isNotEmpty(),
+                                    seen = seenWords.keys + readWords,
+                                )
+                                    .also { readWords += spelling.unknownWords(it) }
+                            }
+                            // The fixes and the dictionary are English, and would take Japanese for unknown names
+                            SourceLanguage.JAPANESE -> { text -> text }
                         }
                         recognizeChapter(
                             chapterPages,
@@ -591,13 +611,24 @@ class ChapterTranslator(
      * Returns the names and terms of the series titled [title] to start its glossary with: its characters from
      * AniList or MyAnimeList, and what a language model knows of it, the [translator] if it is one or else Gemini if it has a key.
      */
-    private suspend fun lookUpGlossary(title: String, translator: PageTranslator): Map<String, String> =
-        coroutineScope {
-            val characters = async { lookUp { characterLookup.characterNames(title) }.orEmpty() }
-            val model = translator as? LanguageModelTranslator ?: gemini()
-            val terms = async { model?.let { lookUp { it.seriesTerms(title) } }.orEmpty() }
-            startingGlossary(characters.await(), terms.await(), spelling::isWord)
+    private suspend fun lookUpGlossary(
+        title: String,
+        translator: PageTranslator,
+        source: SourceLanguage,
+    ): Map<String, String> = coroutineScope {
+        val model = translator as? LanguageModelTranslator ?: gemini()
+        val terms = async { model?.let { lookUp { it.seriesTerms(title, source) } }.orEmpty() }
+        when (source) {
+            SourceLanguage.ENGLISH -> {
+                val characters = async { lookUp { characterLookup.characterNames(title) }.orEmpty() }
+                startingGlossary(characters.await(), terms.await(), spelling::isWord)
+            }
+            SourceLanguage.JAPANESE -> {
+                val characters = async { lookUp { characterLookup.japaneseNames(title) }.orEmpty() }
+                characters.await() + terms.await().filterKeys { term -> term.any(Char::isCjk) }
+            }
         }
+    }
 
     // A glossary only helps, so a failed lookup leaves it to grow as before
     private suspend fun <T> lookUp(block: suspend () -> T): T? = try {
@@ -648,7 +679,7 @@ class ChapterTranslator(
         return if (withImages) name else context.stringResource(WTMR.strings.translation_reviewer_text_only, name)
     }
 
-    private fun createTranslator(): PageTranslator {
+    private fun createTranslator(source: SourceLanguage): PageTranslator {
         val prefs = translationPreferences
         val service = prefs.service.get()
         val apiKey = ApiKeyCipher.decrypt(prefs.apiKey(service).get())
@@ -663,7 +694,7 @@ class ChapterTranslator(
         if (service.hasModels && model.isBlank()) {
             throw IOException(context.stringResource(WTMR.strings.translation_error_no_model))
         }
-        return PageTranslator.create(service, apiKey, model, customBaseUrl, prefs.targetLanguage.get())
+        return PageTranslator.create(service, apiKey, model, customBaseUrl, prefs.targetLanguage.get(), source)
     }
 
     /**
@@ -1077,7 +1108,7 @@ class ChapterTranslator(
 
     private val characterLookup by lazy { CharacterLookup(OkHttpClient.Builder().callTimeout(LOOKUP_TIMEOUT).build()) }
 
-    private val lookedUpSeries = ConcurrentHashMap.newKeySet<Long>()
+    private val lookedUpSeries = ConcurrentHashMap.newKeySet<Pair<Long, SourceLanguage>>()
 
     /**
      * Returns PP-OCRv6 when it is chosen to read the pages, loading it the first time, which downloads its models. When

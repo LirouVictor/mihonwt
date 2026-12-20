@@ -1,6 +1,7 @@
 package eu.kanade.translation.data
 
 import eu.kanade.tachiyomi.network.await
+import eu.kanade.translation.recognizer.isCjk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -31,9 +32,16 @@ class CharacterLookup(private val client: OkHttpClient) {
      * left out: mostly nicknames and spellings from other translations, as "Cyborg" or "Ruffy", which a glossary would
      * then keep untranslated.
      */
-    suspend fun characterNames(title: String): List<String> = aniList(title).ifEmpty { jikan(title) }
+    suspend fun characterNames(title: String): List<String> =
+        characterNamesOf(aniList(title)).ifEmpty { jikan(title) }
 
-    private suspend fun aniList(title: String): List<String> = withContext(Dispatchers.IO) {
+    /**
+     * Returns the Japanese names of the main characters of the comic titled [title], as AniList writes them, each with
+     * its romanized name, as "虎杖悠仁" with "Yuji Itadori".
+     */
+    suspend fun japaneseNames(title: String): Map<String, String> = japaneseNamesOf(aniList(title))
+
+    private suspend fun aniList(title: String): JsonObject = withContext(Dispatchers.IO) {
         val body = buildJsonObject {
             put("query", QUERY)
             putJsonObject("variables") { put("search", title) }
@@ -42,7 +50,7 @@ class CharacterLookup(private val client: OkHttpClient) {
             .url(URL)
             .post(body.toString().toRequestBody("application/json".toMediaType()))
             .build()
-        characterNamesOf(fetch(request))
+        fetch(request)
     }
 
     private suspend fun jikan(title: String): List<String> = withContext(Dispatchers.IO) {
@@ -71,20 +79,36 @@ class CharacterLookup(private val client: OkHttpClient) {
             query (${'$'}search: String) {
               Media(search: ${'$'}search, type: MANGA) {
                 characters(sort: [ROLE, RELEVANCE, ID], perPage: $MAX_CHARACTERS) {
-                  nodes { name { full } }
+                  nodes { name { full native } }
                 }
               }
             }
         """
 
         /** Returns the names in an AniList reply to [QUERY]. */
-        internal fun characterNamesOf(reply: JsonObject): List<String> {
+        internal fun characterNamesOf(reply: JsonObject): List<String> =
+            aniListNames(reply).mapNotNull { it["full"] }.cleaned()
+
+        /** Returns the Japanese names in an AniList reply to [QUERY], each with its romanized name. */
+        internal fun japaneseNamesOf(reply: JsonObject): Map<String, String> = aniListNames(reply)
+            .mapNotNull { name ->
+                val native = name["native"]?.replace(IN_BRACKETS, "")?.trim() ?: return@mapNotNull null
+                val full = name["full"]?.replace(IN_BRACKETS, "")?.trim() ?: return@mapNotNull null
+                (native to full).takeIf { native.any(Char::isCjk) }
+            }
+            .toMap()
+
+        /** Returns each character's name fields in an AniList reply to [QUERY], as "full" and "native". */
+        private fun aniListNames(reply: JsonObject): List<Map<String, String>> {
             val media = (reply["data"] as? JsonObject)?.get("Media") as? JsonObject ?: return emptyList()
             val nodes = ((media["characters"] as? JsonObject)?.get("nodes") as? JsonArray).orEmpty()
-            return nodes.mapNotNull { node ->
+            return nodes.map { node ->
                 val name = (node as? JsonObject)?.get("name") as? JsonObject
-                (name?.get("full") as? JsonPrimitive)?.contentOrNull
-            }.cleaned()
+                name.orEmpty().mapNotNull { (key, value) ->
+                    (value as? JsonPrimitive)?.contentOrNull?.let { key to it }
+                }
+                    .toMap()
+            }
         }
 
         /**
