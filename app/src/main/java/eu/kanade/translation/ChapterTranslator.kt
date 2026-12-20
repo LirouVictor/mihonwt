@@ -367,7 +367,9 @@ class ChapterTranslator(
                         cached
                     } else {
                         val pageImages = images.takeIf { translator.readsImages || reviewsImages }
-                        val detector = if (findsText) null else bubbleDetector()
+                        // charspot only reads the detector's boxes, and Gemini still needs its text where it skips
+                        // a page or reads small letters
+                        val detector = if (findsText && source == SourceLanguage.ENGLISH) null else bubbleDetector()
                         val ocr = paddleOcr()
                         if (ocr != null) models.markPaddleUsed()
                         // Baberu only rereads bubbles the detector found
