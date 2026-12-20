@@ -3,6 +3,7 @@ package eu.kanade.translation.translator
 import eu.kanade.translation.model.PageTranslation
 import eu.kanade.translation.model.isInCapitals
 import eu.kanade.translation.model.joinLines
+import eu.kanade.translation.recognizer.isCjk
 import java.util.Locale
 
 /**
@@ -82,7 +83,12 @@ internal fun leakedTranslations(sources: List<String>, translations: List<String
     return leaked
 }
 
-private fun wordsOf(text: String) = WORD.findAll(text.lowercase()).map { it.value }.toList()
+// Japanese runs its words together, so its letters count as words of a few letters each
+private fun wordsOf(text: String) = WORD.findAll(text.lowercase())
+    .flatMap { match ->
+        if (match.value.any(Char::isCjk)) match.value.chunked(JAPANESE_LETTERS_PER_WORD) else listOf(match.value)
+    }
+    .toList()
 
 private fun runsOf(text: String, length: Int) = wordsOf(text).windowed(length).toSet()
 
@@ -95,6 +101,10 @@ private const val MIN_WORD_RATIO = 0.6
 private const val MIN_WORDS_FOR_SHORT = 6
 private const val SHARED_RUN = 4
 private const val SHARED_SOURCE_RUN = 3
+
+// Japanese took one to two letters for each word of the Portuguese translation on a test chapter; counting two keeps
+// the longest translations from looking leaked
+private const val JAPANESE_LETTERS_PER_WORD = 2
 
 /**
  * Returns this text in sentence case when it is in capitals, as comic lettering usually is: translation models are

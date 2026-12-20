@@ -64,4 +64,23 @@ class StartingGlossaryTest {
 
         assertEquals(listOf("Zoro Roronoa", "Nami", "Judge Vinsmoke"), CharacterLookup.jikanNamesOf(reply))
     }
+
+    @Test
+    fun `AniList characters are given by their Japanese names for Japanese chapters`() {
+        val reply = Json.parseToJsonElement(
+            """
+            {"data":{"Media":{"characters":{"nodes":[
+              {"name":{"full":"Yuuji Itadori","native":"虎杖悠仁"}},
+              {"name":{"full":"Satoru Gojou","native":"五条悟 (ごじょう さとる)"}},
+              {"name":{"full":"Panda","native":null}},
+              {"name":{"full":"Rika Orimoto","native":"Rika"}}
+            ]}}}}
+            """,
+        ) as JsonObject
+
+        assertEquals(
+            mapOf("虎杖悠仁" to "Yuuji Itadori", "五条悟" to "Satoru Gojou"),
+            CharacterLookup.japaneseNamesOf(reply),
+        )
+    }
 }

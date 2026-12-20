@@ -10,8 +10,10 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.translation.TranslationNotifier
 import eu.kanade.translation.recognizer.BaberuOcr
+import eu.kanade.translation.recognizer.CharspotOcr
 import eu.kanade.translation.recognizer.PaddleOcr
 import eu.kanade.translation.translator.OfflineTranslator
+import eu.kanade.translation.translator.SourceLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tachiyomi.core.common.i18n.stringResource
@@ -37,8 +39,8 @@ data class DownloadedModel(
 )
 
 /**
- * The models the app downloads, PP-OCRv6, Baberu and ML Kit's offline languages, with when each was last used, so
- * those left unused can be deleted. The bubble detector comes with the app and can't be.
+ * The models the app downloads, PP-OCRv6, Baberu, manga-ocr-charspot and ML Kit's offline languages, with when each
+ * was last used, so those left unused can be deleted. The bubble detector comes with the app and can't be.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -49,19 +51,24 @@ class TranslationModels(
 ) {
 
     suspend fun downloaded(): List<DownloadedModel> = withContext(Dispatchers.IO) {
-        listOfNotNull(paddle(), baberu()) + offlineLanguages()
+        listOfNotNull(paddle(), baberu(), charspot()) + offlineLanguages()
     }
 
     fun markPaddleUsed() = markUsed(PP_OCR)
 
     fun markBaberuUsed() = markUsed(BABERU)
 
+    fun markCharspotUsed() = markUsed(CHARSPOT)
+
     fun markOfflineUsed(language: TargetLanguage) = markUsed(OFFLINE_PREFIX + OfflineTranslator.mlKitLanguage(language))
+
+    fun markOfflineUsed(source: SourceLanguage) = markUsed(OFFLINE_PREFIX + source.mlKitCode)
 
     suspend fun delete(key: String) = withContext(Dispatchers.IO) {
         when {
             key == PP_OCR -> PaddleOcr.delete(context)
             key == BABERU -> BaberuOcr.delete(context)
+            key == CHARSPOT -> CharspotOcr.delete(context)
             else -> {
                 val model = TranslateRemoteModel.Builder(key.removePrefix(OFFLINE_PREFIX)).build()
                 Tasks.await(RemoteModelManager.getInstance().deleteDownloadedModel(model))
@@ -118,15 +125,32 @@ class TranslationModels(
         )
     }
 
+    private fun charspot(): DownloadedModel? {
+        val bytes = CharspotOcr.downloadedBytes(context)
+        if (bytes == 0L) return null
+        return DownloadedModel(
+            key = CHARSPOT,
+            name = context.stringResource(WTMR.strings.translation_model_charspot),
+            bytes = bytes,
+            bytesEstimated = false,
+            inUse = preferences.ocrEngine.get() == OcrEngine.CHARSPOT,
+            lastUsed = lastUsed(CHARSPOT),
+        )
+    }
+
     private fun offlineLanguages(): List<DownloadedModel> {
         val downloaded = Tasks.await(
             RemoteModelManager.getInstance().getDownloadedModels(TranslateRemoteModel::class.java),
         )
-        val languageInUse = OfflineTranslator.mlKitLanguage(preferences.targetLanguage.get())
-            .takeIf { preferences.service.get() == TranslationService.OFFLINE }
+        val languagesInUse = if (preferences.service.get() == TranslationService.OFFLINE) {
+            val source = SourceLanguage.readBy(preferences.ocrEngine.get())
+            setOf(OfflineTranslator.mlKitLanguage(preferences.targetLanguage.get()), source.mlKitCode)
+        } else {
+            emptySet()
+        }
         return downloaded
             .map { it.language }
-            // English, the language chapters are translated from, comes with ML Kit
+            // English comes with ML Kit
             .filter { it != TranslateLanguage.ENGLISH }
             .sorted()
             .map { language ->
@@ -138,7 +162,7 @@ class TranslationModels(
                     name = context.stringResource(WTMR.strings.translation_model_offline, languageName),
                     bytes = OFFLINE_LANGUAGE_BYTES,
                     bytesEstimated = true,
-                    inUse = language == languageInUse,
+                    inUse = language in languagesInUse,
                     lastUsed = lastUsed(key),
                 )
             }
@@ -149,6 +173,7 @@ class TranslationModels(
 
         private const val PP_OCR = "pp_ocr"
         private const val BABERU = "baberu"
+        private const val CHARSPOT = "charspot"
         private const val OFFLINE_PREFIX = "mlkit_translate_"
 
         // Google gives this size for each of ML Kit's language models

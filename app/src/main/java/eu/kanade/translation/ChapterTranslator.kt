@@ -44,6 +44,7 @@ import eu.kanade.translation.model.joinLines
 import eu.kanade.translation.model.onlinePageName
 import eu.kanade.translation.recognizer.BaberuOcr
 import eu.kanade.translation.recognizer.BubbleDetector
+import eu.kanade.translation.recognizer.CharspotOcr
 import eu.kanade.translation.recognizer.Letter
 import eu.kanade.translation.recognizer.LightPixels
 import eu.kanade.translation.recognizer.OcrSpelling
@@ -63,6 +64,7 @@ import eu.kanade.translation.recognizer.fixLetteringMistakes
 import eu.kanade.translation.recognizer.grownIntoBubble
 import eu.kanade.translation.recognizer.inBubble
 import eu.kanade.translation.recognizer.inReadingOrder
+import eu.kanade.translation.recognizer.isCjk
 import eu.kanade.translation.recognizer.isCorrectionOf
 import eu.kanade.translation.recognizer.isStripPiece
 import eu.kanade.translation.recognizer.joinedText
@@ -70,6 +72,7 @@ import eu.kanade.translation.recognizer.letterShare
 import eu.kanade.translation.recognizer.letterShareAbove
 import eu.kanade.translation.recognizer.lightPixels
 import eu.kanade.translation.recognizer.median
+import eu.kanade.translation.recognizer.outermostBoxes
 import eu.kanade.translation.recognizer.paintedToEdge
 import eu.kanade.translation.recognizer.splitTranslation
 import eu.kanade.translation.recognizer.stackedLetters
@@ -81,8 +84,10 @@ import eu.kanade.translation.recognizer.withoutStrayMarks
 import eu.kanade.translation.recognizer.wordOf
 import eu.kanade.translation.translator.GeminiTranslator
 import eu.kanade.translation.translator.LanguageModelTranslator
+import eu.kanade.translation.translator.OfflineTranslator
 import eu.kanade.translation.translator.OpenAiCompatibleTranslator
 import eu.kanade.translation.translator.PageTranslator
+import eu.kanade.translation.translator.SourceLanguage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -300,7 +305,8 @@ class ChapterTranslator(
             translation.status = Translation.State.TRANSLATING
             translation.progress = null
             val times = Times()
-            val translator = createTranslator()
+            val source = SourceLanguage.readBy(translationPreferences.ocrEngine.get())
+            val translator = createTranslator(source)
             val service = translationPreferences.service.get()
             val translatedWith = translator.name +
                 translationPreferences.model(service).get().takeIf { service.hasModels }?.let { " ($it)" }.orEmpty()
@@ -311,13 +317,20 @@ class ChapterTranslator(
             val done = partialTranslations.value[chapterId].orEmpty().toMutableMap()
             val images = recognizedImages.getOrPut(chapterId) { ConcurrentHashMap() }
             val language = translationPreferences.targetLanguage.get()
-            if (service == TranslationService.OFFLINE) models.markOfflineUsed(language)
+            if (service == TranslationService.OFFLINE) {
+                models.markOfflineUsed(language)
+                models.markOfflineUsed(source)
+            }
             // Glossaries saved before single English words were left out drop them now
             val glossary = provider.getGlossary(mangaDir, language).filterKeys(::isGlossaryTerm).toMutableMap()
-            // A series is looked up once per run of the app while its glossary is empty, so a series nothing knows
-            // isn't asked about again for every chapter
-            if (glossary.isEmpty() && lookedUpSeries.add(translation.manga.id)) {
-                glossary += lookUpGlossary(translation.manga.title, translator)
+            // A series is looked up once per run of the app while its glossary has no terms in the chapter's
+            // language, so a series nothing knows isn't asked about again for every chapter. Japanese terms are in
+            // kanji or kana, English ones in letters
+            val hasSourceTerms = glossary.keys.any { term ->
+                term.any(Char::isCjk) == (source == SourceLanguage.JAPANESE)
+            }
+            if (!hasSourceTerms && lookedUpSeries.add(translation.manga.id to source)) {
+                glossary += lookUpGlossary(translation.manga.title, translator, source)
             }
             // Names are the same in any language, so those a glossary in another language knows fix OCR here too
             val glossaryTerms = provider.getGlossaryTerms(mangaDir).filter(::isGlossaryTerm) + glossary.keys
@@ -325,8 +338,12 @@ class ChapterTranslator(
                 provider.getTranslationFileName(translation.chapter.name, translation.chapter.scanlator)
             val seenWords = provider.getSeenWords(mangaDir).toMutableMap()
             val readWords = ConcurrentHashMap.newKeySet<String>()
-            // A translator that reads the pages fixes OCR's mistakes itself
-            val correctors = if (!translator.readsImages && translationPreferences.correctText.get()) {
+            // A translator that reads the pages fixes OCR's mistakes itself, and reviewers only fix English
+            val correctors = if (
+                !translator.readsImages &&
+                source == SourceLanguage.ENGLISH &&
+                translationPreferences.correctText.get()
+            ) {
                 reviewers()
             } else {
                 emptyList()
@@ -350,14 +367,19 @@ class ChapterTranslator(
                         cached
                     } else {
                         val pageImages = images.takeIf { translator.readsImages || reviewsImages }
-                        val detector = if (findsText) null else bubbleDetector()
+                        // charspot only reads the detector's boxes, and Gemini still needs its text where it skips
+                        // a page or reads small letters
+                        val detector = if (findsText && source == SourceLanguage.ENGLISH) null else bubbleDetector()
                         val ocr = paddleOcr()
                         if (ocr != null) models.markPaddleUsed()
                         // Baberu only rereads bubbles the detector found
                         val baberu = detector?.let { baberuOcr() }
                         if (baberu != null) models.markBaberuUsed()
+                        val charspot = detector?.let { charspotOcr() }
+                        if (charspot != null) models.markCharspotUsed()
                         times.ocrEngine = context.stringResource(
                             when {
+                                charspot != null -> WTMR.strings.ocr_engine_charspot
                                 ocr != null -> WTMR.strings.ocr_engine_pp_ocr
                                 baberu != null -> WTMR.strings.ocr_engine_baberu
                                 else -> WTMR.strings.ocr_engine_ml_kit
@@ -365,16 +387,22 @@ class ChapterTranslator(
                         )
                         val learnedNames = seenWords.filterValues { it != chapterFileName }.keys
                         val names = OcrSpelling.namesOf(glossaryTerms) + learnedNames
-                        // Only words left unknown after fixing are kept, so a misreading fixed once isn't taken for a name
-                        val fixText = { text: String ->
-                            // Lettering fixes run again on the whole block, as they need the line after an ellipsis
-                            spelling.fix(
-                                text.fixLetteringMistakes().withoutStrayMarks(),
-                                names,
-                                anyLetter = names.isNotEmpty(),
-                                seen = seenWords.keys + readWords,
-                            )
-                                .also { readWords += spelling.unknownWords(it) }
+                        val fixText: (String) -> String = when (source) {
+                            // Only words left unknown after fixing are kept, so a misreading fixed once isn't taken
+                            // for a name
+                            SourceLanguage.ENGLISH -> { text ->
+                                // Lettering fixes run again on the whole block, as they need the line after an
+                                // ellipsis
+                                spelling.fix(
+                                    text.fixLetteringMistakes().withoutStrayMarks(),
+                                    names,
+                                    anyLetter = names.isNotEmpty(),
+                                    seen = seenWords.keys + readWords,
+                                )
+                                    .also { readWords += spelling.unknownWords(it) }
+                            }
+                            // The fixes and the dictionary are English, and would take Japanese for unknown names
+                            SourceLanguage.JAPANESE -> { text -> text }
                         }
                         recognizeChapter(
                             chapterPages,
@@ -383,6 +411,7 @@ class ChapterTranslator(
                             detector,
                             ocr,
                             baberu,
+                            charspot,
                             fixText,
                             times,
                             joinsSeams = !findsText,
@@ -585,13 +614,24 @@ class ChapterTranslator(
      * Returns the names and terms of the series titled [title] to start its glossary with: its characters from
      * AniList or MyAnimeList, and what a language model knows of it, the [translator] if it is one or else Gemini if it has a key.
      */
-    private suspend fun lookUpGlossary(title: String, translator: PageTranslator): Map<String, String> =
-        coroutineScope {
-            val characters = async { lookUp { characterLookup.characterNames(title) }.orEmpty() }
-            val model = translator as? LanguageModelTranslator ?: gemini()
-            val terms = async { model?.let { lookUp { it.seriesTerms(title) } }.orEmpty() }
-            startingGlossary(characters.await(), terms.await(), spelling::isWord)
+    private suspend fun lookUpGlossary(
+        title: String,
+        translator: PageTranslator,
+        source: SourceLanguage,
+    ): Map<String, String> = coroutineScope {
+        val model = translator as? LanguageModelTranslator ?: gemini()
+        val terms = async { model?.let { lookUp { it.seriesTerms(title, source) } }.orEmpty() }
+        when (source) {
+            SourceLanguage.ENGLISH -> {
+                val characters = async { lookUp { characterLookup.characterNames(title) }.orEmpty() }
+                startingGlossary(characters.await(), terms.await(), spelling::isWord)
+            }
+            SourceLanguage.JAPANESE -> {
+                val characters = async { lookUp { characterLookup.japaneseNames(title) }.orEmpty() }
+                characters.await() + terms.await().filterKeys { term -> term.any(Char::isCjk) }
+            }
         }
+    }
 
     // A glossary only helps, so a failed lookup leaves it to grow as before
     private suspend fun <T> lookUp(block: suspend () -> T): T? = try {
@@ -642,7 +682,7 @@ class ChapterTranslator(
         return if (withImages) name else context.stringResource(WTMR.strings.translation_reviewer_text_only, name)
     }
 
-    private fun createTranslator(): PageTranslator {
+    private fun createTranslator(source: SourceLanguage): PageTranslator {
         val prefs = translationPreferences
         val service = prefs.service.get()
         val apiKey = ApiKeyCipher.decrypt(prefs.apiKey(service).get())
@@ -657,7 +697,11 @@ class ChapterTranslator(
         if (service.hasModels && model.isBlank()) {
             throw IOException(context.stringResource(WTMR.strings.translation_error_no_model))
         }
-        return PageTranslator.create(service, apiKey, model, customBaseUrl, prefs.targetLanguage.get())
+        val language = prefs.targetLanguage.get()
+        if (OfflineTranslator.mlKitLanguage(language) == source.mlKitCode) {
+            throw IOException(context.stringResource(WTMR.strings.translation_error_same_language))
+        }
+        return PageTranslator.create(service, apiKey, model, customBaseUrl, language, source)
     }
 
     /**
@@ -672,6 +716,7 @@ class ChapterTranslator(
         detector: BubbleDetector?,
         paddleOcr: PaddleOcr?,
         baberu: BaberuOcr?,
+        charspot: CharspotOcr?,
         fixText: (String) -> String,
         times: Times,
         joinsSeams: Boolean,
@@ -700,10 +745,11 @@ class ChapterTranslator(
                     }
                     val ocrStart = TimeSource.Monotonic.markNow()
                     val ocr = try {
-                        if (paddleOcr != null) {
-                            paddleOcr.read(bitmap) to 1f
-                        } else {
-                            readWithMlKit(bitmap)
+                        when {
+                            // It reads the detector's boxes once they are found
+                            charspot != null -> emptyList<Word>() to 1f
+                            paddleOcr != null -> paddleOcr.read(bitmap) to 1f
+                            else -> readWithMlKit(bitmap)
                         }
                     } finally {
                         times.ocr.addAndGet(ocrStart.elapsedNow().inWholeMilliseconds)
@@ -714,12 +760,20 @@ class ChapterTranslator(
                 val pixels = bitmap.lightPixels()
                 times.bubbles.addAndGet(bubblesStart.elapsedNow().inWholeMilliseconds)
                 val (pageWords, ocrScale) = ocr
-                val stackedStart = TimeSource.Monotonic.markNow()
-                var words = textBoxes?.let { withStackedText(bitmap, it, pageWords, pixels, paddleOcr) } ?: pageWords
-                val stackedMs = stackedStart.elapsedNow().inWholeMilliseconds
-                times.ocr.addAndGet(stackedMs)
-                times.reread.addAndGet(stackedMs)
-                textBoxes?.let { boxesWithoutWords(it, words) }?.forEach { box ->
+                var words = if (charspot != null) {
+                    val charspotStart = TimeSource.Monotonic.markNow()
+                    outermostBoxes(textBoxes.orEmpty())
+                        .mapIndexedNotNull { line, box -> readBox(bitmap, box, charspot, line) }
+                        .also { times.ocr.addAndGet(charspotStart.elapsedNow().inWholeMilliseconds) }
+                } else {
+                    val stackedStart = TimeSource.Monotonic.markNow()
+                    val withStacked = textBoxes?.let { withStackedText(bitmap, it, pageWords, pixels, paddleOcr) }
+                    val stackedMs = stackedStart.elapsedNow().inWholeMilliseconds
+                    times.ocr.addAndGet(stackedMs)
+                    times.reread.addAndGet(stackedMs)
+                    withStacked ?: pageWords
+                }
+                textBoxes?.takeIf { charspot == null }?.let { boxesWithoutWords(it, words) }?.forEach { box ->
                     val rereadStart = TimeSource.Monotonic.markNow()
                     val firstLine = (words.maxOfOrNull { it.line } ?: -1) + 1
                     words = words + if (paddleOcr != null) {
@@ -1053,13 +1107,15 @@ class ChapterTranslator(
 
     private var baberuOcr: BaberuOcr? = null
 
+    private var charspotOcr: CharspotOcr? = null
+
     private val spelling by lazy { OcrSpelling.load(context) }
 
     private fun isGlossaryTerm(term: String) = isGlossaryTerm(term, spelling::isWord)
 
     private val characterLookup by lazy { CharacterLookup(OkHttpClient.Builder().callTimeout(LOOKUP_TIMEOUT).build()) }
 
-    private val lookedUpSeries = ConcurrentHashMap.newKeySet<Long>()
+    private val lookedUpSeries = ConcurrentHashMap.newKeySet<Pair<Long, SourceLanguage>>()
 
     /**
      * Returns PP-OCRv6 when it is chosen to read the pages, loading it the first time, which downloads its models. When
@@ -1100,6 +1156,31 @@ class ChapterTranslator(
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)
             val message = context.stringResource(WTMR.strings.translation_baberu_unavailable, e.message ?: e.toString())
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+            null
+        }
+    }
+
+    /**
+     * Returns manga-ocr-charspot when it is chosen to read the bubbles, loading it the first time, which downloads its
+     * model. When it can't be loaded, as without a connection, says why and returns null, so PP-OCRv6's reading stays.
+     */
+    private suspend fun charspotOcr(): CharspotOcr? {
+        if (translationPreferences.ocrEngine.get() != OcrEngine.CHARSPOT) return null
+        charspotOcr?.let { return it }
+        if (!CharspotOcr.isDownloaded(context)) {
+            val message = context.stringResource(WTMR.strings.translation_charspot_downloading)
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+        }
+        return try {
+            CharspotOcr.load(context).also { charspotOcr = it }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.ERROR, e)
+            val message = context.stringResource(
+                WTMR.strings.translation_charspot_unavailable,
+                e.message ?: e.toString(),
+            )
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
             null
         }
@@ -1338,17 +1419,38 @@ class ChapterTranslator(
         val reread = boxesToReread(blocks, boxes)
         return blocks.mapIndexed { i, block ->
             val box = reread[i] ?: return@mapIndexed block
-            val left = (box.left - BABERU_MARGIN).toInt().coerceIn(0, page.width - 1)
-            val top = (box.top - BABERU_MARGIN).toInt().coerceIn(0, page.height - 1)
-            val right = ceil(box.right + BABERU_MARGIN).toInt().coerceIn(left + 1, page.width)
-            val bottom = ceil(box.bottom + BABERU_MARGIN).toInt().coerceIn(top + 1, page.height)
-            val crop = Bitmap.createBitmap(page, left, top, right - left, bottom - top)
-            val text = try {
-                baberu.read(crop)
-            } finally {
-                if (crop !== page) crop.recycle()
-            }
+            val text = readAround(page, box) { baberu.read(it) }
             if (isCorrectionOf(block.text, text)) block.copy(text = text) else block
+        }
+    }
+
+    /** Returns the word [charspot] reads in [box], on line [line], or null when it reads nothing there. */
+    private fun readBox(page: Bitmap, box: TextBox, charspot: CharspotOcr, line: Int): Word? {
+        val reading = readAround(page, box) { charspot.read(it) }
+        if (reading.text.isBlank()) return null
+        return Word(
+            text = reading.text,
+            x = box.left,
+            y = box.top,
+            width = box.right - box.left,
+            height = box.bottom - box.top,
+            letterHeight = reading.letterSize,
+            line = line,
+            angle = 0f,
+        )
+    }
+
+    /** Returns what [read] finds in [box] cropped out of [page] with a little room around it. */
+    private fun <T> readAround(page: Bitmap, box: TextBox, read: (Bitmap) -> T): T {
+        val left = (box.left - REREAD_MARGIN).toInt().coerceIn(0, page.width - 1)
+        val top = (box.top - REREAD_MARGIN).toInt().coerceIn(0, page.height - 1)
+        val right = ceil(box.right + REREAD_MARGIN).toInt().coerceIn(left + 1, page.width)
+        val bottom = ceil(box.bottom + REREAD_MARGIN).toInt().coerceIn(top + 1, page.height)
+        val crop = Bitmap.createBitmap(page, left, top, right - left, bottom - top)
+        return try {
+            read(crop)
+        } finally {
+            if (crop !== page) crop.recycle()
         }
     }
 
@@ -1531,8 +1633,8 @@ class ChapterTranslator(
         const val MIN_STACKED_LETTERS = 2
         const val MAX_STACKED_WORD_ANGLE = 45f
 
-        // As much room around a box as Baberu was tested with
-        const val BABERU_MARGIN = 4
+        // As much room around a box as Baberu and manga-ocr-charspot were tested with
+        const val REREAD_MARGIN = 4
 
         // Letters of English words count far more than other letters, which a bubble's outline also gives
         const val ENGLISH_LETTER_WEIGHT = 10

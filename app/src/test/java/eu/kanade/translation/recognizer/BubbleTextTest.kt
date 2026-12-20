@@ -131,6 +131,57 @@ class BubbleTextTest {
         assertEquals(listOf("DONT\nWAN-", "GOT\nIT!"), blocksInBoxes(boxes, words).map { it.text })
     }
 
+    /** A vertical column of [text] with its top at [y], its letters [size] apart, as PaddleOCR reads Japanese. */
+    private fun column(text: String, x: Float, y: Float, size: Float = 20f): Word {
+        return Word(text, x, y, size, text.length * size, size, line++, 0f)
+    }
+
+    @Test
+    fun `japanese columns are read from right to left and joined without breaks`() {
+        val words = listOf(
+            column("誰もいねえ", 30f, 10f),
+            column("平野まで", 0f, 10f),
+            column("そんじゃ", 60f, 10f),
+        )
+        val boxes = listOf(TextBox(0f, 0f, 80f, 120f))
+        assertEquals(listOf("そんじゃ誰もいねえ平野まで"), blocksInBoxes(boxes, words).map { it.text })
+    }
+
+    @Test
+    fun `furigana beside a column is left out`() {
+        val words = listOf(
+            column("くきさき", 50f, 10f, size = 10f),
+            column("釘崎", 25f, 10f),
+            column("いきまーす", 0f, 10f),
+        )
+        val boxes = listOf(TextBox(0f, 0f, 60f, 120f))
+        assertEquals(listOf("釘崎いきまーす"), blocksInBoxes(boxes, words).map { it.text })
+    }
+
+    @Test
+    fun `furigana over a single kanji is left out`() {
+        val words = listOf(
+            Word("はん", 60f, 10f, 10f, 10f, 10f, line++, 0f),
+            column("その鞄は", 30f, 10f),
+        )
+        val boxes = listOf(TextBox(0f, 0f, 80f, 120f))
+        assertEquals(listOf("その鞄は"), blocksInBoxes(boxes, words).map { it.text })
+    }
+
+    @Test
+    fun `small lettering with kanji is kept`() {
+        val words = listOf(column("40階建て", 30f, 10f, size = 10f), column("タワマン", 0f, 10f))
+        val boxes = listOf(TextBox(0f, 0f, 60f, 120f))
+        assertEquals(listOf("40階建てタワマン"), blocksInBoxes(boxes, words).map { it.text })
+    }
+
+    @Test
+    fun `a column beside a short line is still read from right to left`() {
+        val words = listOf(column("釘崎", 40f, 10f), Word("あっ", 0f, 10f, 30f, 30f, 30f, line++, 0f))
+        val boxes = listOf(TextBox(0f, 0f, 60f, 120f))
+        assertEquals(listOf("釘崎あっ"), blocksInBoxes(boxes, words).map { it.text })
+    }
+
     @Test
     fun `an outline read as a huge letter joins no box`() {
         val words = line(0f, "WRONG." to 0f) + line(100f, "GOT" to 0f, "YOU" to 6f) +
