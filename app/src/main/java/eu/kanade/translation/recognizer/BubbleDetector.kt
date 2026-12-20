@@ -31,7 +31,7 @@ class BubbleDetector private constructor(private val session: OrtSession) : Clos
         val pageScale = max(page.width, page.height).toFloat() / INPUT_SIZE
         val width = (page.width / pageScale).roundToInt().coerceIn(1, INPUT_SIZE)
         val height = (page.height / pageScale).roundToInt().coerceIn(1, INPUT_SIZE)
-        val input = page.scale(width, height)
+        val input = page.shrunkTo(width, height)
         val pixels = IntArray(width * height)
         input.getPixels(pixels, 0, width, 0, 0, width, height)
         if (input !== page) input.recycle()
@@ -63,6 +63,22 @@ class BubbleDetector private constructor(private val session: OrtSession) : Clos
     }
 
     override fun close() = session.close()
+
+    /**
+     * Returns this page scaled down to [width] by [height] in halves first, as scaling straight down samples only a
+     * few of its pixels: thin lettering, as in dense Japanese columns, then fades and its text scores too low.
+     */
+    private fun Bitmap.shrunkTo(width: Int, height: Int): Bitmap {
+        var shrunk = this
+        while (shrunk.width / 2 >= width && shrunk.height / 2 >= height) {
+            val half = shrunk.scale(shrunk.width / 2, shrunk.height / 2)
+            if (shrunk !== this) shrunk.recycle()
+            shrunk = half
+        }
+        val scaled = shrunk.scale(width, height)
+        if (shrunk !== this && shrunk !== scaled) shrunk.recycle()
+        return scaled
+    }
 
     companion object {
         private const val INPUT_SIZE = 448

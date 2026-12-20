@@ -105,7 +105,8 @@ class CharacterLookup(private val client: OkHttpClient) {
             return nodes.map { node ->
                 val name = (node as? JsonObject)?.get("name") as? JsonObject
                 name.orEmpty().mapNotNull { (key, value) ->
-                    (value as? JsonPrimitive)?.contentOrNull?.let { key to it }
+                    // Some names have two spaces between first and last name
+                    (value as? JsonPrimitive)?.contentOrNull?.let { key to it.replace(SPACES, " ") }
                 }
                     .toMap()
             }
@@ -131,6 +132,7 @@ class CharacterLookup(private val client: OkHttpClient) {
             .filter { name -> name.any { it.isLetter() && Character.UnicodeScript.of(it.code) == LATIN } }
             .distinct()
 
+        private val SPACES = Regex("""\s+""")
         private val IN_BRACKETS = Regex("""\s*[(（][^)）]*[)）]""")
         private val LATIN = Character.UnicodeScript.LATIN
     }

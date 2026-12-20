@@ -10,6 +10,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.util.storage.DiskUtil
+import eu.kanade.translation.recognizer.isCjk
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
@@ -75,6 +76,8 @@ class TranslationProvider(
         val file = mangaDir.findFile(glossaryFileName(language)) ?: return emptyMap()
         return runCatching {
             file.openInputStream().use { Json.decodeFromString<Map<String, String>>(it.reader().readText()) }
+                // Japanese chapters read before Japanese had its own path left their phrases here as names
+                .filterKeys { word -> word.none(Char::isCjk) }
         }.getOrElse {
             logcat(LogPriority.WARN, it) { "Unreadable glossary" }
             emptyMap()
@@ -105,6 +108,8 @@ class TranslationProvider(
         val file = mangaDir.findFile(SEEN_WORDS_FILE_NAME) ?: return emptyMap()
         return runCatching {
             file.openInputStream().use { Json.decodeFromString<Map<String, String>>(it.reader().readText()) }
+                // Japanese chapters read before Japanese had its own path left their phrases here as names
+                .filterKeys { word -> word.none(Char::isCjk) }
         }.getOrElse {
             logcat(LogPriority.WARN, it) { "Unreadable seen words" }
             emptyMap()
