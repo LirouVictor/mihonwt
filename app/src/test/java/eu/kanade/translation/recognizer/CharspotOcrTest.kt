@@ -21,4 +21,12 @@ class CharspotOcrTest {
             assertEquals(grid.second to grid.third, rows to columns)
         }
     }
+
+    @Test
+    fun `a box mostly inside a larger one is left out`() {
+        val whole = TextBox(155f, 472f, 309f, 633f)
+        val part = TextBox(224f, 480f, 314f, 620f)
+        val other = TextBox(0f, 0f, 100f, 100f)
+        assertEquals(listOf(whole, other), outermostBoxes(listOf(whole, part, other)))
+    }
 }

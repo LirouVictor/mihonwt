@@ -64,7 +64,6 @@ import eu.kanade.translation.recognizer.fixLetteringMistakes
 import eu.kanade.translation.recognizer.grownIntoBubble
 import eu.kanade.translation.recognizer.inBubble
 import eu.kanade.translation.recognizer.inReadingOrder
-import eu.kanade.translation.recognizer.isCjk
 import eu.kanade.translation.recognizer.isCorrectionOf
 import eu.kanade.translation.recognizer.isStripPiece
 import eu.kanade.translation.recognizer.joinedText
@@ -72,6 +71,7 @@ import eu.kanade.translation.recognizer.letterShare
 import eu.kanade.translation.recognizer.letterShareAbove
 import eu.kanade.translation.recognizer.lightPixels
 import eu.kanade.translation.recognizer.median
+import eu.kanade.translation.recognizer.outermostBoxes
 import eu.kanade.translation.recognizer.paintedToEdge
 import eu.kanade.translation.recognizer.splitTranslation
 import eu.kanade.translation.recognizer.stackedLetters
@@ -707,10 +707,11 @@ class ChapterTranslator(
                     }
                     val ocrStart = TimeSource.Monotonic.markNow()
                     val ocr = try {
-                        if (paddleOcr != null) {
-                            paddleOcr.read(bitmap) to 1f
-                        } else {
-                            readWithMlKit(bitmap)
+                        when {
+                            // It reads the detector's boxes once they are found
+                            charspot != null -> emptyList<Word>() to 1f
+                            paddleOcr != null -> paddleOcr.read(bitmap) to 1f
+                            else -> readWithMlKit(bitmap)
                         }
                     } finally {
                         times.ocr.addAndGet(ocrStart.elapsedNow().inWholeMilliseconds)
@@ -721,17 +722,23 @@ class ChapterTranslator(
                 val pixels = bitmap.lightPixels()
                 times.bubbles.addAndGet(bubblesStart.elapsedNow().inWholeMilliseconds)
                 val (pageWords, ocrScale) = ocr
-                val stackedStart = TimeSource.Monotonic.markNow()
-                var words = textBoxes?.let { withStackedText(bitmap, it, pageWords, pixels, paddleOcr) } ?: pageWords
-                val stackedMs = stackedStart.elapsedNow().inWholeMilliseconds
-                times.ocr.addAndGet(stackedMs)
-                times.reread.addAndGet(stackedMs)
-                textBoxes?.let { boxesWithoutWords(it, words) }?.forEach { box ->
+                var words = if (charspot != null) {
+                    val charspotStart = TimeSource.Monotonic.markNow()
+                    outermostBoxes(textBoxes.orEmpty())
+                        .mapIndexedNotNull { line, box -> readBox(bitmap, box, charspot, line) }
+                        .also { times.ocr.addAndGet(charspotStart.elapsedNow().inWholeMilliseconds) }
+                } else {
+                    val stackedStart = TimeSource.Monotonic.markNow()
+                    val withStacked = textBoxes?.let { withStackedText(bitmap, it, pageWords, pixels, paddleOcr) }
+                    val stackedMs = stackedStart.elapsedNow().inWholeMilliseconds
+                    times.ocr.addAndGet(stackedMs)
+                    times.reread.addAndGet(stackedMs)
+                    withStacked ?: pageWords
+                }
+                textBoxes?.takeIf { charspot == null }?.let { boxesWithoutWords(it, words) }?.forEach { box ->
                     val rereadStart = TimeSource.Monotonic.markNow()
                     val firstLine = (words.maxOfOrNull { it.line } ?: -1) + 1
-                    words = words + if (charspot != null) {
-                        listOfNotNull(readBox(bitmap, box, charspot, firstLine))
-                    } else if (paddleOcr != null) {
+                    words = words + if (paddleOcr != null) {
                         readBox(bitmap, box, paddleOcr, firstLine)
                     } else {
                         readBox(bitmap, box, ocrScale, firstLine)
@@ -751,13 +758,9 @@ class ChapterTranslator(
                     .inReadingOrder(translation.isRightToLeft())
                     .withOverlapsJoined()
                     .let { blocks ->
-                        if (textBoxes == null) return@let blocks
+                        if (baberu == null || textBoxes == null) return@let blocks
                         val rereadStart = TimeSource.Monotonic.markNow()
-                        when {
-                            baberu != null -> rereadWithBaberu(bitmap, blocks, textBoxes, baberu)
-                            charspot != null -> rereadWithCharspot(bitmap, blocks, textBoxes, charspot)
-                            else -> return@let blocks
-                        }
+                        rereadWithBaberu(bitmap, blocks, textBoxes, baberu)
                             .also { rereadMs = rereadStart.elapsedNow().inWholeMilliseconds }
                     }
                     .mapTo(mutableListOf()) { block ->
@@ -765,7 +768,7 @@ class ChapterTranslator(
                             .withToneBubble(bitmap, found)
                             .let { it.copy(text = fixText(it.text)) }
                     }
-                // Rereading bubbles counts as OCR rather than finding them
+                // Baberu's rereading counts as OCR rather than finding bubbles
                 times.ocr.addAndGet(rereadMs)
                 times.bubbles.addAndGet(groupStart.elapsedNow().inWholeMilliseconds - rereadMs)
                 if (page.blocks.isNotEmpty()) {
@@ -1081,7 +1084,7 @@ class ChapterTranslator(
      * it can't be loaded, as without a connection, says why and returns null, so ML Kit reads the chapter.
      */
     private suspend fun paddleOcr(): PaddleOcr? {
-        if (!translationPreferences.ocrEngine.get().readsWithPaddle) return null
+        if (translationPreferences.ocrEngine.get() != OcrEngine.PP_OCR) return null
         paddleOcr?.let { return it }
         if (!PaddleOcr.isDownloaded(context)) {
             val message = context.stringResource(WTMR.strings.translation_pp_ocr_downloading)
@@ -1383,29 +1386,10 @@ class ChapterTranslator(
         }
     }
 
-    /**
-     * Returns [blocks] with the Japanese text of each one alone in a box of [boxes] read again by [charspot], which
-     * also reads the lines OCR missed, in order. Text without Japanese or Chinese letters stays as OCR read it.
-     */
-    private fun rereadWithCharspot(
-        page: Bitmap,
-        blocks: List<TranslationBlock>,
-        boxes: List<TextBox>,
-        charspot: CharspotOcr,
-    ): List<TranslationBlock> {
-        val reread = boxesToReread(blocks, boxes)
-        return blocks.mapIndexed { i, block ->
-            val box = reread[i] ?: return@mapIndexed block
-            if (!block.text.any(Char::isCjk)) return@mapIndexed block
-            val text = readAround(page, box) { charspot.read(it) }.text
-            if (text.any(Char::isCjk)) block.copy(text = text) else block
-        }
-    }
-
-    /** Returns the word [charspot] reads in [box], whose text OCR missed, on line [line]. */
+    /** Returns the word [charspot] reads in [box], on line [line], or null when it reads nothing there. */
     private fun readBox(page: Bitmap, box: TextBox, charspot: CharspotOcr, line: Int): Word? {
         val reading = readAround(page, box) { charspot.read(it) }
-        if (!reading.text.any(Char::isCjk)) return null
+        if (reading.text.isBlank()) return null
         return Word(
             text = reading.text,
             x = box.left,

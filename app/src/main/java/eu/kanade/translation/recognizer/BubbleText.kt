@@ -205,8 +205,7 @@ private fun TranslationBlock.isRow(): Boolean = width >= height * MIN_COLUMN_RAT
 // Furigana over a single kanji is only a letter or two, too short to look like a column
 private fun TranslationBlock.letterSpacing(): Float = max(width, height) / text.length
 
-/** Whether this is a letter of Japanese or Chinese: a kanji or kana. */
-internal fun Char.isCjk(): Boolean {
+private fun Char.isCjk(): Boolean {
     val script = Character.UnicodeScript.of(code)
     return script == Character.UnicodeScript.HAN || isKana(this)
 }

@@ -19,12 +19,12 @@ import java.io.File
 import java.nio.FloatBuffer
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
  * manga-ocr-charspot-small, a model that reads the whole Japanese text of one bubble from its image, columns, furigana
- * and all, and gives it in reading order without the furigana. It gives no line positions, so it only rereads the
- * bubbles the detector found. Its code is under the Apache License 2.0 but its weights under CC BY-NC-SA 4.0, which
+ * and all, and gives it in reading order without the furigana. It reads the bubbles the detector found. Its code is under the Apache License 2.0 but its weights under CC BY-NC-SA 4.0, which
  * forbids selling them. They take about 44 MB, downloaded the first time from muscgab/manga-ocr-charspot-small at
  * revision [REVISION].
  */
@@ -168,6 +168,22 @@ class CharspotOcr private constructor(
 }
 
 /**
+ * Returns [boxes] without those mostly inside a larger one: the detector can find a bubble's text both whole and in
+ * part, and reading both would give part of it twice.
+ */
+internal fun outermostBoxes(boxes: List<TextBox>): List<TextBox> {
+    fun TextBox.area() = (right - left) * (bottom - top)
+    fun TextBox.shareInside(other: TextBox): Float {
+        val width = min(right, other.right) - max(left, other.left)
+        val height = min(bottom, other.bottom) - max(top, other.top)
+        return max(width, 0f) * max(height, 0f) / area()
+    }
+    return boxes.filterNot { box ->
+        boxes.any { other -> other.area() > box.area() && box.shareInside(other) >= MIN_SHARE_INSIDE }
+    }
+}
+
+/**
  * Returns the scale at which an image of [width] by [height] fills the most cells of a grid of at most [MAX_CELLS],
  * with the grid's rows and columns. The model was trained on 14-pixel cells shown at [CELL] pixels.
  */
@@ -188,3 +204,6 @@ private const val CELL = 16
 private const val TRAINED_CELL = 14
 private const val MAX_CELLS = 256
 private const val GRID_SEARCH_STEPS = 60
+
+// Chosen on test pages, where parts of a bubble found again on their own lay mostly inside its whole box
+private const val MIN_SHARE_INSIDE = 0.6f

@@ -230,9 +230,9 @@ class BaberuOcr private constructor(
 }
 
 /**
- * Returns the box of [boxes] to reread with Baberu or manga-ocr-charspot for each of [blocks], by index: the one box
- * the block's middle is in, when no other block's middle is. Long one-line captions are left out, as Baberu reads them
- * squashed into a square and makes up words.
+ * Returns the box of [boxes] to reread with Baberu for each of [blocks], by index: the one box the block's middle is
+ * in, when no other block's middle is. Long one-line captions are left out, as Baberu reads them squashed into a
+ * square and makes up words.
  */
 internal fun boxesToReread(blocks: List<TranslationBlock>, boxes: List<TextBox>): Map<Int, TextBox> {
     val middles = blocks.map { (it.x + it.width / 2) to (it.y + it.height / 2) }
