@@ -13,6 +13,7 @@ internal val TargetLanguage.styleNotes: List<String>
             "Use neutral Latin American Spanish, with \"ustedes\" and never \"vosotros\".",
         )
         TargetLanguage.ES_ES -> listOf("Use the Spanish of Spain.")
+        TargetLanguage.EN_US -> listOf("Use American spelling.")
         TargetLanguage.FR, TargetLanguage.IT, TargetLanguage.DE -> emptyList()
     }
 
@@ -42,4 +43,5 @@ internal val TargetLanguage.example: List<String>
             "KANNST DU MIR HELFEN?",
             "german3",
         )
+        TargetLanguage.EN_US -> listOf("WELL, WELL", "IF IT ISN'T MISS VAMOLA!", "COULD I GET YOUR HELP?", "english3")
     }

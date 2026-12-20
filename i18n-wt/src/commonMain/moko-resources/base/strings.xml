@@ -42,6 +42,7 @@
     <string name="translation_queued">Waiting in the queue</string>
     <string name="translation_progress_ocr">Reading page %1$d of %2$d</string>
     <string name="translation_error_no_model">Choose a model in Settings › Translation</string>
+    <string name="translation_error_same_language">The chapter is already in English: choose another language, or the charspot (Japanese) reader for raws, in Settings › Translation</string>
     <string name="pref_translation_service">Translation service</string>
     <string name="pref_target_language">Translation language</string>
     <string name="pref_target_language_summary">%1$s. Chapters already translated stay in the language they were translated into until translated again.</string>

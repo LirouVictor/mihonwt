@@ -84,6 +84,7 @@ import eu.kanade.translation.recognizer.withoutStrayMarks
 import eu.kanade.translation.recognizer.wordOf
 import eu.kanade.translation.translator.GeminiTranslator
 import eu.kanade.translation.translator.LanguageModelTranslator
+import eu.kanade.translation.translator.OfflineTranslator
 import eu.kanade.translation.translator.OpenAiCompatibleTranslator
 import eu.kanade.translation.translator.PageTranslator
 import eu.kanade.translation.translator.SourceLanguage
@@ -694,7 +695,11 @@ class ChapterTranslator(
         if (service.hasModels && model.isBlank()) {
             throw IOException(context.stringResource(WTMR.strings.translation_error_no_model))
         }
-        return PageTranslator.create(service, apiKey, model, customBaseUrl, prefs.targetLanguage.get(), source)
+        val language = prefs.targetLanguage.get()
+        if (OfflineTranslator.mlKitLanguage(language) == source.mlKitCode) {
+            throw IOException(context.stringResource(WTMR.strings.translation_error_same_language))
+        }
+        return PageTranslator.create(service, apiKey, model, customBaseUrl, language, source)
     }
 
     /**

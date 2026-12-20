@@ -42,6 +42,7 @@
     <string name="translation_queued">Esperando na fila</string>
     <string name="translation_progress_ocr">Lendo a página %1$d de %2$d</string>
     <string name="translation_error_no_model">Escolha um modelo em Configurações › Tradução</string>
+    <string name="translation_error_same_language">O capítulo já está em inglês: escolha outro idioma, ou o leitor charspot (japonês) para raws, em Configurações › Tradução</string>
     <string name="pref_translation_service">Serviço de tradução</string>
     <string name="pref_target_language">Idioma da tradução</string>
     <string name="pref_target_language_summary">%1$s. Capítulos já traduzidos ficam no idioma em que foram traduzidos até serem traduzidos de novo.</string>

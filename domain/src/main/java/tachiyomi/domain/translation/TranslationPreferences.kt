@@ -154,6 +154,9 @@ enum class TargetLanguage(
     FR("fr", "Français", "French", "FR"),
     IT("it", "Italiano", "Italian", "IT"),
     DE("de", "Deutsch", "German", "DE"),
+
+    // DeepL no longer takes plain "EN" as a target
+    EN_US("en-US", "English (US)", "American English", "EN-US"),
 }
 
 /**
