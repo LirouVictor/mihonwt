@@ -9,16 +9,12 @@ import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.core.graphics.scale
-import eu.kanade.tachiyomi.network.await
 import eu.kanade.translation.model.TranslationBlock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.io.Closeable
 import java.io.File
-import java.io.IOException
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
 import java.text.Normalizer
@@ -138,6 +134,8 @@ class BaberuOcr private constructor(
         private val MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
         private val STD = floatArrayOf(0.229f, 0.224f, 0.225f)
 
+        private const val DIR_PREFIX = "baberu-"
+
         private const val VISION = "onnx/vision_int8.onnx"
         private const val VISION_URL =
             "https://github.com/LirouVictor/mihonwt/releases/download/models-baberu-b9868433/vision_int8.onnx"
@@ -151,6 +149,19 @@ class BaberuOcr private constructor(
 
         /** Whether its models are on the device, so loading it won't download them. */
         fun isDownloaded(context: Context) = FILES.all { (path, size) -> file(context, path).length() == size }
+
+        /** How many bytes its downloaded models take, those of earlier revisions included. */
+        fun downloadedBytes(context: Context) = downloadDirs(context).sumOf { dir ->
+            dir.walk().filter { it.isFile }.sumOf { it.length() }
+        }
+
+        /** Deletes its downloaded models, so the next chapter read with it downloads them again. */
+        fun delete(context: Context) = downloadDirs(context).forEach { it.deleteRecursively() }
+
+        private fun downloadDirs(context: Context) =
+            context.noBackupFilesDir.listFiles { file -> file.isDirectory && file.name.startsWith(DIR_PREFIX) }
+                .orEmpty()
+                .toList()
 
         /** Loads the model, first downloading its files if they aren't on the device yet. */
         suspend fun load(context: Context): BaberuOcr = withContext(Dispatchers.IO) {
@@ -177,27 +188,15 @@ class BaberuOcr private constructor(
         }
 
         private fun file(context: Context, path: String) =
-            File(context.noBackupFilesDir, "baberu-${REVISION.take(8)}/$path")
+            File(context.noBackupFilesDir, "$DIR_PREFIX${REVISION.take(8)}/$path")
 
         private suspend fun download(path: String, size: Long, file: File) {
-            file.parentFile?.mkdirs()
-            val partial = File(file.path + ".part")
-            val url = if (path ==
-                VISION
-            ) {
+            val url = if (path == VISION) {
                 VISION_URL
             } else {
                 "https://huggingface.co/genshiai-daichi/baberu-ocr/resolve/$REVISION/$path"
             }
-            OkHttpClient().newCall(Request.Builder().url(url).build()).await().use { response ->
-                if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-                partial.outputStream().use { response.body.byteStream().copyTo(it) }
-            }
-            if (partial.length() != size) {
-                partial.delete()
-                throw IOException("incomplete download")
-            }
-            if (!partial.renameTo(file)) throw IOException("could not save $path")
+            downloadModelFile(url, size, file)
         }
 
         private fun pixelValues(image: Bitmap): FloatArray {

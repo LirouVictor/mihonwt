@@ -1,29 +1,47 @@
 package eu.kanade.presentation.more.settings.screen
 
+import android.content.Context
+import android.text.format.Formatter
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.translation.data.ApiKeyCipher
+import eu.kanade.translation.data.DownloadedModel
+import eu.kanade.translation.data.TranslationModels
 import eu.kanade.translation.presentation.ModelPickerDialog
 import eu.kanade.translation.translator.LanguageModelTranslator
 import eu.kanade.translation.translator.PageTranslator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import logcat.LogPriority
 import mihon.app.di.appGraph
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.translation.BubbleFinder
 import tachiyomi.domain.translation.OcrEngine
 import tachiyomi.domain.translation.TargetLanguage
 import tachiyomi.domain.translation.TranslationFont
 import tachiyomi.domain.translation.TranslationPreferences
 import tachiyomi.domain.translation.TranslationService
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.wt.WTMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
+import java.text.DateFormat
+import java.util.Date
 
 @Serializable
 data object SettingsTranslationScreen : SearchableSettings {
@@ -45,6 +63,8 @@ data object SettingsTranslationScreen : SearchableSettings {
         val geminiTranslates = service == TranslationService.GEMINI
         val groqReviews = reviewService == TranslationService.GROQ
         val reviews = correctsText && !geminiTranslates
+
+        val downloadedModels = downloadedModelItems(translationPreferences)
 
         var pickingModelFor by remember { mutableStateOf<TranslationService?>(null) }
         pickingModelFor?.let { picked ->
@@ -247,7 +267,96 @@ data object SettingsTranslationScreen : SearchableSettings {
                     ),
                 ),
             ),
+            Preference.PreferenceGroup(
+                title = stringResource(WTMR.strings.pref_group_downloaded_models),
+                preferenceItems = downloadedModels,
+            ),
         )
+    }
+
+    /**
+     * The models the app downloaded, with their size and when they were last used, each deleted on tap unless in use,
+     * followed by a note on the models that come with the app.
+     */
+    @Composable
+    private fun downloadedModelItems(
+        translationPreferences: TranslationPreferences,
+    ): List<Preference.PreferenceItem<out Any, out Any>> {
+        val context = LocalContext.current
+        val translationModels = remember { context.appGraph.translationModels }
+        val scope = rememberCoroutineScope()
+        val engine by translationPreferences.ocrEngine.collectAsState()
+        val service by translationPreferences.service.collectAsState()
+        val language by translationPreferences.targetLanguage.collectAsState()
+        var deletions by remember { mutableIntStateOf(0) }
+        // Reloaded when a setting changes which model is in use, or one is deleted
+        val models by produceState(emptyList<DownloadedModel>(), engine, service, language, deletions) {
+            value = try {
+                translationModels.downloaded()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                logcat(LogPriority.ERROR, e)
+                emptyList()
+            }
+        }
+
+        var deleting by remember { mutableStateOf<DownloadedModel?>(null) }
+        deleting?.let { model ->
+            AlertDialog(
+                onDismissRequest = { deleting = null },
+                title = { Text(model.name) },
+                text = { Text(stringResource(WTMR.strings.translation_model_delete_confirm, model.sizeText(context))) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            deleting = null
+                            scope.launch {
+                                try {
+                                    translationModels.delete(model.key)
+                                } catch (e: Exception) {
+                                    if (e is CancellationException) throw e
+                                    logcat(LogPriority.ERROR, e)
+                                }
+                                deletions++
+                            }
+                        },
+                    ) {
+                        Text(stringResource(MR.strings.action_delete))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deleting = null }) {
+                        Text(stringResource(MR.strings.action_cancel))
+                    }
+                },
+            )
+        }
+
+        val dateFormat = remember { DateFormat.getDateInstance(DateFormat.SHORT) }
+        val inUse = stringResource(WTMR.strings.translation_model_in_use)
+        return models.map { model ->
+            val usage = if (model.inUse) {
+                inUse
+            } else {
+                stringResource(WTMR.strings.translation_model_last_used, dateFormat.format(Date(model.lastUsed)))
+            }
+            Preference.PreferenceItem.TextPreference(
+                title = model.name,
+                subtitle = "${model.sizeText(context)} · $usage",
+                onClick = { deleting = model }.takeUnless { model.inUse },
+            )
+        } + Preference.PreferenceItem.InfoPreference(
+            title = if (models.isEmpty()) {
+                stringResource(WTMR.strings.translation_models_none)
+            } else {
+                stringResource(WTMR.strings.translation_models_info, TranslationModels.UNUSED_DAYS)
+            },
+        )
+    }
+
+    private fun DownloadedModel.sizeText(context: Context): String {
+        val size = Formatter.formatShortFileSize(context, bytes)
+        return if (bytesEstimated) context.stringResource(WTMR.strings.translation_model_size_about, size) else size
     }
 
     /** The API key and model of [service], shown only when [visible] and the service needs them. */

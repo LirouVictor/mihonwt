@@ -462,6 +462,16 @@ class MainActivity : BaseActivity() {
                 logcat(LogPriority.ERROR, e)
             }
         }
+
+        LaunchedEffect(Unit) {
+            try {
+                context.appGraph.translationModels.notifyUnused()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
+            }
+        }
     }
 
     @Composable

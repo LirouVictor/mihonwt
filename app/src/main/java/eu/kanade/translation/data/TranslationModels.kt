@@ -1,0 +1,163 @@
+package eu.kanade.translation.data
+
+import android.content.Context
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.common.model.RemoteModelManager
+import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.TranslateRemoteModel
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import eu.kanade.translation.TranslationNotifier
+import eu.kanade.translation.recognizer.BaberuOcr
+import eu.kanade.translation.recognizer.PaddleOcr
+import eu.kanade.translation.translator.OfflineTranslator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.translation.OcrEngine
+import tachiyomi.domain.translation.TargetLanguage
+import tachiyomi.domain.translation.TranslationPreferences
+import tachiyomi.domain.translation.TranslationService
+import tachiyomi.i18n.wt.WTMR
+import java.util.Locale
+import kotlin.time.Duration.Companion.days
+
+/** A model the app downloaded to translate chapters, which can be deleted to free [bytes] on the device. */
+data class DownloadedModel(
+    val key: String,
+    val name: String,
+    val bytes: Long,
+    /** Whether [bytes] is ML Kit's usual size for a language, as it doesn't tell how much its models take. */
+    val bytesEstimated: Boolean,
+    /** Whether the settings read or translate with it, so deleting it would download it again. */
+    val inUse: Boolean,
+    /** When chapters were last translated with it, in epoch milliseconds. */
+    val lastUsed: Long,
+)
+
+/**
+ * The models the app downloads, PP-OCRv6, Baberu and ML Kit's offline languages, with when each was last used, so
+ * those left unused can be deleted. The bubble detector comes with the app and can't be.
+ */
+@Inject
+@SingleIn(AppScope::class)
+class TranslationModels(
+    private val context: Context,
+    private val preferences: TranslationPreferences,
+    private val notifier: TranslationNotifier,
+) {
+
+    suspend fun downloaded(): List<DownloadedModel> = withContext(Dispatchers.IO) {
+        listOfNotNull(paddle(), baberu()) + offlineLanguages()
+    }
+
+    fun markPaddleUsed() = markUsed(PP_OCR)
+
+    fun markBaberuUsed() = markUsed(BABERU)
+
+    fun markOfflineUsed(language: TargetLanguage) = markUsed(OFFLINE_PREFIX + OfflineTranslator.mlKitLanguage(language))
+
+    suspend fun delete(key: String) = withContext(Dispatchers.IO) {
+        when {
+            key == PP_OCR -> PaddleOcr.delete(context)
+            key == BABERU -> BaberuOcr.delete(context)
+            else -> {
+                val model = TranslateRemoteModel.Builder(key.removePrefix(OFFLINE_PREFIX)).build()
+                Tasks.await(RemoteModelManager.getInstance().deleteDownloadedModel(model))
+            }
+        }
+        preferences.modelLastUsed(key).delete()
+        preferences.modelUnusedNoticeShown(key).delete()
+    }
+
+    /** Asks, in a notification, to delete the models left unused for [UNUSED_DAYS] days, once for each time unused. */
+    suspend fun notifyUnused() {
+        val unused = unusedModels(downloaded(), System.currentTimeMillis())
+            .filterNot { preferences.modelUnusedNoticeShown(it.key).get() }
+        if (unused.isEmpty()) return
+        unused.forEach { preferences.modelUnusedNoticeShown(it.key).set(true) }
+        notifier.onUnusedModels(unused)
+    }
+
+    private fun markUsed(key: String) {
+        preferences.modelLastUsed(key).set(System.currentTimeMillis())
+        preferences.modelUnusedNoticeShown(key).set(false)
+    }
+
+    /** When [key] was last used; a model downloaded before the app kept track counts from the first time asked. */
+    private fun lastUsed(key: String): Long {
+        val lastUsed = preferences.modelLastUsed(key)
+        if (!lastUsed.isSet()) lastUsed.set(System.currentTimeMillis())
+        return lastUsed.get()
+    }
+
+    private fun paddle(): DownloadedModel? {
+        val bytes = PaddleOcr.downloadedBytes(context)
+        if (bytes == 0L) return null
+        return DownloadedModel(
+            key = PP_OCR,
+            name = context.stringResource(WTMR.strings.ocr_engine_pp_ocr),
+            bytes = bytes,
+            bytesEstimated = false,
+            inUse = preferences.ocrEngine.get() == OcrEngine.PP_OCR,
+            lastUsed = lastUsed(PP_OCR),
+        )
+    }
+
+    private fun baberu(): DownloadedModel? {
+        val bytes = BaberuOcr.downloadedBytes(context)
+        if (bytes == 0L) return null
+        return DownloadedModel(
+            key = BABERU,
+            name = context.stringResource(WTMR.strings.translation_model_baberu),
+            bytes = bytes,
+            bytesEstimated = false,
+            inUse = preferences.ocrEngine.get() == OcrEngine.BABERU,
+            lastUsed = lastUsed(BABERU),
+        )
+    }
+
+    private fun offlineLanguages(): List<DownloadedModel> {
+        val downloaded = Tasks.await(
+            RemoteModelManager.getInstance().getDownloadedModels(TranslateRemoteModel::class.java),
+        )
+        val languageInUse = OfflineTranslator.mlKitLanguage(preferences.targetLanguage.get())
+            .takeIf { preferences.service.get() == TranslationService.OFFLINE }
+        return downloaded
+            .map { it.language }
+            // English, the language chapters are translated from, comes with ML Kit
+            .filter { it != TranslateLanguage.ENGLISH }
+            .sorted()
+            .map { language ->
+                val key = OFFLINE_PREFIX + language
+                val languageName = Locale.forLanguageTag(language).let { it.getDisplayLanguage(it) }
+                    .replaceFirstChar { it.titlecase() }
+                DownloadedModel(
+                    key = key,
+                    name = context.stringResource(WTMR.strings.translation_model_offline, languageName),
+                    bytes = OFFLINE_LANGUAGE_BYTES,
+                    bytesEstimated = true,
+                    inUse = language == languageInUse,
+                    lastUsed = lastUsed(key),
+                )
+            }
+    }
+
+    companion object {
+        const val UNUSED_DAYS = 30
+
+        private const val PP_OCR = "pp_ocr"
+        private const val BABERU = "baberu"
+        private const val OFFLINE_PREFIX = "mlkit_translate_"
+
+        // Google gives this size for each of ML Kit's language models
+        private const val OFFLINE_LANGUAGE_BYTES = 30_000_000L
+    }
+}
+
+/** Returns those of [models] not in use and not used for [TranslationModels.UNUSED_DAYS] days before [now]. */
+internal fun unusedModels(models: List<DownloadedModel>, now: Long): List<DownloadedModel> {
+    val unusedSince = now - TranslationModels.UNUSED_DAYS.days.inWholeMilliseconds
+    return models.filter { !it.inUse && it.lastUsed <= unusedSince }
+}

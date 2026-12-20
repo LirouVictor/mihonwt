@@ -84,6 +84,8 @@ object Notifications {
     const val ID_TRANSLATION_COMPLETE = -1002
     const val CHANNEL_TRANSLATION_ERROR = "translation_error_channel"
     const val ID_TRANSLATION_ERROR = -1003
+    const val CHANNEL_TRANSLATION_MODELS = "translation_models_channel"
+    const val ID_TRANSLATION_UNUSED_MODELS = -1004
 
     private val deprecatedChannels = listOf(
         "downloader_channel",
@@ -187,6 +189,10 @@ object Notifications {
                 },
                 buildNotificationChannel(CHANNEL_TRANSLATION_ERROR, IMPORTANCE_DEFAULT) {
                     setName(context.stringResource(MR.strings.channel_errors))
+                    setGroup(GROUP_TRANSLATION)
+                },
+                buildNotificationChannel(CHANNEL_TRANSLATION_MODELS, IMPORTANCE_DEFAULT) {
+                    setName(context.stringResource(WTMR.strings.channel_translation_models))
                     setGroup(GROUP_TRANSLATION)
                 },
             ),

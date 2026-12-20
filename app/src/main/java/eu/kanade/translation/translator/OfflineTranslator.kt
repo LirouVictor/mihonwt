@@ -26,13 +26,17 @@ class OfflineTranslator(private val language: TargetLanguage) : BlockTranslator(
         return withContext(Dispatchers.IO) {
             val options = TranslatorOptions.Builder()
                 .setSourceLanguage(TranslateLanguage.ENGLISH)
-                // ML Kit has one model per language, named by its code without the region
-                .setTargetLanguage(language.tag.substringBefore('-'))
+                .setTargetLanguage(mlKitLanguage(language))
                 .build()
             Translation.getClient(options).use { translator ->
                 Tasks.await(translator.downloadModelIfNeeded(DownloadConditions.Builder().build()))
                 texts.map { Tasks.await(translator.translate(it)) }
             }
         }
+    }
+
+    companion object {
+        /** ML Kit's code for [language]: it has one model per language, named by its code without the region. */
+        fun mlKitLanguage(language: TargetLanguage) = language.tag.substringBefore('-')
     }
 }

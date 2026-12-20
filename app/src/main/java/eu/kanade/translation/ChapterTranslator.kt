@@ -31,6 +31,7 @@ import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.translation.data.ApiKeyCipher
 import eu.kanade.translation.data.CharacterLookup
+import eu.kanade.translation.data.TranslationModels
 import eu.kanade.translation.data.TranslationProvider
 import eu.kanade.translation.data.isGlossaryTerm
 import eu.kanade.translation.data.startingGlossary
@@ -152,6 +153,7 @@ class ChapterTranslator(
     private val translationPreferences: TranslationPreferences,
     private val readerPreferences: ReaderPreferences,
     private val notifier: TranslationNotifier,
+    private val models: TranslationModels,
 ) {
 
     private val _queueState = MutableStateFlow<List<Translation>>(emptyList())
@@ -309,6 +311,7 @@ class ChapterTranslator(
             val done = partialTranslations.value[chapterId].orEmpty().toMutableMap()
             val images = recognizedImages.getOrPut(chapterId) { ConcurrentHashMap() }
             val language = translationPreferences.targetLanguage.get()
+            if (service == TranslationService.OFFLINE) models.markOfflineUsed(language)
             // Glossaries saved before single English words were left out drop them now
             val glossary = provider.getGlossary(mangaDir, language).filterKeys(::isGlossaryTerm).toMutableMap()
             // A series is looked up once per run of the app while its glossary is empty, so a series nothing knows
@@ -349,8 +352,10 @@ class ChapterTranslator(
                         val pageImages = images.takeIf { translator.readsImages || reviewsImages }
                         val detector = if (findsText) null else bubbleDetector()
                         val ocr = paddleOcr()
+                        if (ocr != null) models.markPaddleUsed()
                         // Baberu only rereads bubbles the detector found
                         val baberu = detector?.let { baberuOcr() }
+                        if (baberu != null) models.markBaberuUsed()
                         times.ocrEngine = context.stringResource(
                             when {
                                 ocr != null -> WTMR.strings.ocr_engine_pp_ocr
@@ -1057,12 +1062,16 @@ class ChapterTranslator(
     private val lookedUpSeries = ConcurrentHashMap.newKeySet<Long>()
 
     /**
-     * Returns PP-OCRv6 when it is chosen to read the pages, loading it the first time. When it can't be loaded, says
-     * why and returns null, so ML Kit reads the chapter.
+     * Returns PP-OCRv6 when it is chosen to read the pages, loading it the first time, which downloads its models. When
+     * it can't be loaded, as without a connection, says why and returns null, so ML Kit reads the chapter.
      */
     private suspend fun paddleOcr(): PaddleOcr? {
         if (translationPreferences.ocrEngine.get() != OcrEngine.PP_OCR) return null
         paddleOcr?.let { return it }
+        if (!PaddleOcr.isDownloaded(context)) {
+            val message = context.stringResource(WTMR.strings.translation_pp_ocr_downloading)
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+        }
         return try {
             PaddleOcr.load(context).also { paddleOcr = it }
         } catch (e: Exception) {

@@ -39,6 +39,7 @@ import eu.kanade.tachiyomi.ui.setting.track.BaseOAuthLoginActivity
 import eu.kanade.tachiyomi.util.CrashLogUtil
 import eu.kanade.translation.TranslationManager
 import eu.kanade.translation.TranslationWorker
+import eu.kanade.translation.data.TranslationModels
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
 import mihon.core.metro.IsDebugBuild
@@ -99,6 +100,7 @@ interface AppGraph : ViewModelGraph {
 
     val downloadManager: DownloadManager
     val translationManager: TranslationManager
+    val translationModels: TranslationModels
 
     val updateChecker: AppUpdateChecker
 

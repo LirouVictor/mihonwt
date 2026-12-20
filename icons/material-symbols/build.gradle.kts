@@ -71,6 +71,7 @@ androidComponents {
                     "rounded/book",
                     "rounded/check",
                     "rounded/close",
+                    "rounded/delete",
                     "rounded/eyeglasses_2",
                     "rounded/refresh",
                     "rounded/share",
