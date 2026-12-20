@@ -374,7 +374,10 @@ private const val FIRST_LABEL_SCORE = 5
 private const val LABEL_BUBBLE = 0
 private const val LABEL_TEXT_IN_BUBBLE = 1
 private const val LABEL_TEXT_OUTSIDE_BUBBLE = 2
-private const val MIN_TEXT_SCORE = 0.4f
+
+// With pages shrunk in halves, 0.35 found the dense columns of a Japanese chapter and fewer empty boxes than 0.4 did
+// before on English ones
+private const val MIN_TEXT_SCORE = 0.35f
 private const val MAX_SAME_TEXT_OVERLAP = 0.5f
 
 // PaddleOCR's own ratio for reading a line as a column

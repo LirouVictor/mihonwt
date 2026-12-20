@@ -68,6 +68,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Remove the "Refresh library covers" advanced setting, since a library update with "Automatically refresh metadata" turned on does the same ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Fixed
+- Translate the dense speech bubbles of raw Japanese manga that were left untranslated, and find bubbles in other manga with fewer sound effects taken for text.
 - Translate Japanese manga in the right reading order, without the small reading aids beside the text read twice.
 - Check for app updates through GitHub's release pages when GitHub refuses the usual check with an HTTP 403 error.
 - Load installed extensions built for older versions again, which showed as unable to load.
