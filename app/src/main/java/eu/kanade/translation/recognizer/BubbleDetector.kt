@@ -23,10 +23,9 @@ import kotlin.math.roundToInt
  * The app carries its ascon-bubble-tiny-int8.onnx at revision 9a9c036fa366de697566392019ac4ec62003ab03; it found as
  * much text as ogkalu's on saved chapters, several times faster.
  */
-class BubbleDetector private constructor(private val session: OrtSession) : Closeable {
+class BubbleDetector private constructor(private val session: OrtSession) : TextFinder, Closeable {
 
-    /** Returns the boxes around the text of bubbles and captions on [page], at its own coordinates. */
-    fun detect(page: Bitmap): List<TextBox> {
+    override fun detect(page: Bitmap): List<TextBox> {
         // The model takes the page fitted into a square, padded with black at the right and bottom
         val pageScale = max(page.width, page.height).toFloat() / INPUT_SIZE
         val width = (page.width / pageScale).roundToInt().coerceIn(1, INPUT_SIZE)
@@ -105,6 +104,12 @@ class BubbleDetector private constructor(private val session: OrtSession) : Clos
             BubbleDetector(session)
         }
     }
+}
+
+/** Finds the text of speech bubbles and captions on a page. */
+interface TextFinder {
+    /** Returns the boxes around the text of bubbles and captions on [page], at its own coordinates. */
+    fun detect(page: Bitmap): List<TextBox>
 }
 
 /** Options for an ONNX Runtime session of a model run on the CPU, with [xnnpack] or without it. */

@@ -67,9 +67,9 @@
     <string name="pref_setup_gemini">English manga, Gemini</string>
     <string name="pref_setup_gemini_summary">Uses ML Kit and the local detector. Turns off separate review and automatic translation. Sends images to Gemini. Check your key and model below.</string>
     <string name="pref_setup_japanese_offline">Japanese raws, offline</string>
-    <string name="pref_setup_japanese_offline_summary">Uses the charspot reader (44 MB on first use), the local detector and ML Kit. Turns off automatic translation. Downloads language data on first use. No key needed.</string>
+    <string name="pref_setup_japanese_offline_summary">Uses the charspot reader (55 MB on first use), the local detector and ML Kit. Turns off automatic translation. Downloads language data on first use. No key needed.</string>
     <string name="pref_setup_japanese_gemini">Japanese raws, Gemini</string>
-    <string name="pref_setup_japanese_gemini_summary">Uses the charspot reader (44 MB on first use) and the local detector. Turns off automatic translation. Sends images to Gemini. Check your key and model below.</string>
+    <string name="pref_setup_japanese_gemini_summary">Uses the charspot reader (55 MB on first use) and the local detector. Turns off automatic translation. Sends images to Gemini. Check your key and model below.</string>
     <string name="pref_group_reading">Reading the pages</string>
     <string name="pref_ocr_engine">Who reads the text</string>
     <string name="ocr_engine_ml_kit">ML Kit</string>
@@ -83,9 +83,11 @@
     <string name="translation_baberu_downloading">Downloading Baberu (about 158 MB)…</string>
     <string name="translation_baberu_unavailable">Baberu unavailable, reading with ML Kit only: %1$s</string>
     <string name="ocr_engine_charspot">charspot (Japanese)</string>
-    <string name="ocr_engine_charspot_summary">For Japanese manga: manga-ocr-charspot reads each bubble the detector found whole, in reading order and without furigana. Needs the bubble detector. Downloads about 44 MB the first time. Its model is free only for non-commercial use.</string>
+    <string name="ocr_engine_charspot_summary">For Japanese manga: manga-ocr-charspot reads each bubble the detector found whole, in reading order and without furigana. Needs the bubble detector, and adds a second one for captions over the art. Downloads about 55 MB the first time. Its model is free only for non-commercial use.</string>
     <string name="translation_charspot_downloading">Downloading manga-ocr-charspot (about 44 MB)…</string>
     <string name="translation_charspot_unavailable">manga-ocr-charspot unavailable, reading with ML Kit: %1$s</string>
+    <string name="translation_ogkalu_downloading">Downloading the detector for Japanese captions (about 11 MB)…</string>
+    <string name="translation_ogkalu_unavailable">Detector for Japanese captions unavailable, finding bubbles with the usual detector: %1$s</string>
     <string name="pref_bubble_finder">Who finds the bubbles</string>
     <string name="bubble_finder_detector">Detector on this device</string>
     <string name="bubble_finder_gemini">Gemini, from the image</string>
@@ -123,6 +125,7 @@
     <string name="pref_group_downloaded_models">Downloaded models</string>
     <string name="translation_model_baberu">Baberu (bubble reading)</string>
     <string name="translation_model_charspot">manga-ocr-charspot (Japanese bubbles)</string>
+    <string name="translation_model_ogkalu">ogkalu detector (Japanese captions)</string>
     <string name="translation_model_offline">Offline translator: %1$s</string>
     <string name="translation_model_size_about">about %1$s</string>
     <string name="translation_model_in_use">in use</string>

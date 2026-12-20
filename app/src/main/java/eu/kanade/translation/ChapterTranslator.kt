@@ -45,11 +45,14 @@ import eu.kanade.translation.model.onlinePageName
 import eu.kanade.translation.recognizer.BaberuOcr
 import eu.kanade.translation.recognizer.BubbleDetector
 import eu.kanade.translation.recognizer.CharspotOcr
+import eu.kanade.translation.recognizer.JoinedTextFinder
 import eu.kanade.translation.recognizer.Letter
 import eu.kanade.translation.recognizer.LightPixels
 import eu.kanade.translation.recognizer.OcrSpelling
+import eu.kanade.translation.recognizer.OgkaluDetector
 import eu.kanade.translation.recognizer.PaddleOcr
 import eu.kanade.translation.recognizer.TextBox
+import eu.kanade.translation.recognizer.TextFinder
 import eu.kanade.translation.recognizer.TextRecognizer
 import eu.kanade.translation.recognizer.Word
 import eu.kanade.translation.recognizer.blocksAcrossSeam
@@ -377,6 +380,15 @@ class ChapterTranslator(
                         if (baberu != null) models.markBaberuUsed()
                         val charspot = detector?.let { charspotOcr() }
                         if (charspot != null) models.markCharspotUsed()
+                        val ogkalu = charspot?.let { ogkaluDetector() }
+                        if (ogkalu != null) models.markOgkaluUsed()
+                        // charspot reads only what the detectors find, and ogkalu finds captions over the art that
+                        // the app's detector misses on Japanese pages
+                        val finder = if (detector != null && ogkalu != null) {
+                            JoinedTextFinder(detector, ogkalu)
+                        } else {
+                            detector
+                        }
                         times.ocrEngine = context.stringResource(
                             when {
                                 charspot != null -> WTMR.strings.ocr_engine_charspot
@@ -408,7 +420,7 @@ class ChapterTranslator(
                             chapterPages,
                             translation,
                             pageImages,
-                            detector,
+                            finder,
                             ocr,
                             baberu,
                             charspot,
@@ -713,7 +725,7 @@ class ChapterTranslator(
         chapterPages: ChapterPages,
         translation: Translation,
         images: MutableMap<String, ByteArray>?,
-        detector: BubbleDetector?,
+        detector: TextFinder?,
         paddleOcr: PaddleOcr?,
         baberu: BaberuOcr?,
         charspot: CharspotOcr?,
@@ -1109,6 +1121,8 @@ class ChapterTranslator(
 
     private var charspotOcr: CharspotOcr? = null
 
+    private var ogkalu: OgkaluDetector? = null
+
     private val spelling by lazy { OcrSpelling.load(context) }
 
     private fun isGlossaryTerm(term: String) = isGlossaryTerm(term, spelling::isWord)
@@ -1179,6 +1193,30 @@ class ChapterTranslator(
             logcat(LogPriority.ERROR, e)
             val message = context.stringResource(
                 WTMR.strings.translation_charspot_unavailable,
+                e.message ?: e.toString(),
+            )
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+            null
+        }
+    }
+
+    /**
+     * Returns ogkalu's detector, loading it the first time, which downloads its model. When it can't be loaded, says
+     * why and returns null, so the app's own detector finds the bubbles alone.
+     */
+    private suspend fun ogkaluDetector(): OgkaluDetector? {
+        ogkalu?.let { return it }
+        if (!OgkaluDetector.isDownloaded(context)) {
+            val message = context.stringResource(WTMR.strings.translation_ogkalu_downloading)
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+        }
+        return try {
+            OgkaluDetector.load(context).also { ogkalu = it }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.ERROR, e)
+            val message = context.stringResource(
+                WTMR.strings.translation_ogkalu_unavailable,
                 e.message ?: e.toString(),
             )
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
