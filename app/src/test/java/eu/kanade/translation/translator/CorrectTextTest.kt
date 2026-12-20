@@ -12,7 +12,10 @@ import tachiyomi.domain.translation.TargetLanguage
 
 class CorrectTextTest {
 
-    private class Recorder(override val readsImages: Boolean) : LanguageModelTranslator(TargetLanguage.PT_BR) {
+    private class Recorder(override val readsImages: Boolean) : LanguageModelTranslator(
+        TargetLanguage.PT_BR,
+        SourceLanguage.ENGLISH,
+    ) {
         override val name = "test"
         var prompt = ""
         var images = emptyMap<String, ByteArray>()

@@ -22,8 +22,11 @@ import kotlinx.serialization.json.putJsonObject
 import tachiyomi.domain.translation.TargetLanguage
 import java.io.IOException
 
-/** Translates every page of a chapter in a single request to a language model, into [language]. */
-abstract class LanguageModelTranslator(private val language: TargetLanguage) : PageTranslator() {
+/** Translates every page of a chapter in a single request to a language model, from [source] into [language]. */
+abstract class LanguageModelTranslator(
+    private val language: TargetLanguage,
+    private val source: SourceLanguage,
+) : PageTranslator() {
 
     /**
      * Also drops blocks the model marks as watermarks. The [series] title lets the model use the names and tone it
@@ -66,7 +69,7 @@ abstract class LanguageModelTranslator(private val language: TargetLanguage) : P
                 }
             }
         }
-        val systemPrompt = systemPrompt(translationPrompt(language), series, glossary)
+        val systemPrompt = systemPrompt(translationPrompt(language) + sourceNotes(source), series, glossary)
         val pageImages = images.filterKeys { it in pages }
         var output = request(systemPrompt, input.toString(), pageImages, onRetry)
         // Models now and then skip a block, which would stay in English; a second answer is usually complete
@@ -104,7 +107,7 @@ abstract class LanguageModelTranslator(private val language: TargetLanguage) : P
                 putJsonArray(name) { pages.getValue(name).blocks.forEach { add(it.text.joinLines()) } }
             }
         }
-        val prompt = systemPrompt(findTextPrompt(language), series, glossary)
+        val prompt = systemPrompt(findTextPrompt(language) + sourceNotes(source), series, glossary)
         val output = try {
             try {
                 request(prompt, input.toString(), pageImages, onRetry, FIND_TEXT_SCHEMA)
@@ -178,7 +181,7 @@ abstract class LanguageModelTranslator(private val language: TargetLanguage) : P
      * Returns the names and recurring terms of [series] the model knows, as characters, places, groups and attacks,
      * with how translations usually give them, or none when it doesn't know the series.
      */
-    suspend fun seriesTerms(series: String, source: SourceLanguage): Map<String, String> =
+    suspend fun seriesTerms(series: String): Map<String, String> =
         request(seriesTermsPrompt(language, source), series, emptyMap(), {}, SERIES_TERMS_SCHEMA).terms()
 
     private fun JsonObject.terms(): Map<String, String> =
@@ -349,6 +352,21 @@ abstract class LanguageModelTranslator(private val language: TargetLanguage) : P
             Under "pages", return an entry for each page with its file name as "page" and, under "texts", each bubble or box with "box_2d": the box around its letters as [ymin, xmin, ymax, xmax], scaled from 0 to 1000 over the page image; "text": its original text; and "translation".
 
             Under "glossary", return each name and recurring term on these pages (characters, places, attacks, powers, invented words) as "term", with how you translated it as "translation".
+        """.trimIndent()
+
+        /** What a model translating from [source] tends to get wrong, as paragraphs to add to a prompt. */
+        private fun sourceNotes(source: SourceLanguage) = when (source) {
+            SourceLanguage.ENGLISH -> ""
+            SourceLanguage.JAPANESE -> "\n\n" + JAPANESE_NOTES
+        }
+
+        private val JAPANESE_NOTES = """
+            The text is Japanese:
+            - Speakers often call the listener by a role or relation, such as 彼女さん, 先生 or お兄さん, instead of saying "you". A line that opens with such a word and asks or tells something is said to that person: "彼女さん知り合い?" is "Do you know him, miss?", not "Do you know her?".
+            - Japanese rarely says who does what, or whether someone is a man or a woman: tell it from the context and the page images, and keep it consistent with the replies.
+            - Lines ending in じゃないか, じゃない? or んじゃない usually assert or suggest something ("isn't it...?" means "it is"): don't turn them into plain negations.
+            - Give the same word, as 犯人, the same translation, and each name the same spelling, all through the chapter.
+            - Numbers set sideways inside vertical text often lose digits in OCR, as 100 read as 0 or 50 as 5: read them from the page image, and never invent units or digits the page doesn't show.
         """.trimIndent()
 
         private fun translationPrompt(language: TargetLanguage) = """

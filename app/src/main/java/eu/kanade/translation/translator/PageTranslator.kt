@@ -114,7 +114,7 @@ abstract class PageTranslator {
     companion object {
         /**
          * Returns the translator for [service], from [source] into [language]. [customBaseUrl] is only used by
-         * [TranslationService.CUSTOM]. Language models tell the source language from the text themselves.
+         * [TranslationService.CUSTOM].
          */
         fun create(
             service: TranslationService,
@@ -125,12 +125,17 @@ abstract class PageTranslator {
             source: SourceLanguage,
         ): PageTranslator {
             return when (service) {
-                TranslationService.GEMINI -> GeminiTranslator(apiKey = apiKey, model = model, language = language)
+                TranslationService.GEMINI -> GeminiTranslator(
+                    apiKey = apiKey,
+                    model = model,
+                    language = language,
+                    source = source,
+                )
                 TranslationService.DEEPL -> DeepLTranslator(apiKey = apiKey, language = language, source = source)
                 TranslationService.OFFLINE -> OfflineTranslator(language, source)
-                TranslationService.CUSTOM -> OpenAiCompatibleTranslator(customBaseUrl, apiKey, model, language)
+                TranslationService.CUSTOM -> OpenAiCompatibleTranslator(customBaseUrl, apiKey, model, language, source)
                 TranslationService.GROQ, TranslationService.OPENROUTER, TranslationService.CEREBRAS ->
-                    OpenAiCompatibleTranslator(service.baseUrl!!, apiKey, model, language)
+                    OpenAiCompatibleTranslator(service.baseUrl!!, apiKey, model, language, source)
             }
         }
 

@@ -23,7 +23,8 @@ class OpenAiCompatibleTranslator(
     private val apiKey: String,
     private val model: String,
     language: TargetLanguage,
-) : LanguageModelTranslator(language) {
+    source: SourceLanguage,
+) : LanguageModelTranslator(language, source) {
 
     override val name = baseUrl.toHttpUrlOrNull()?.host ?: baseUrl
 

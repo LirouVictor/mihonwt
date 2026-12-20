@@ -631,8 +631,8 @@ class ChapterTranslator(
         translator: PageTranslator,
         source: SourceLanguage,
     ): Map<String, String> = coroutineScope {
-        val model = translator as? LanguageModelTranslator ?: gemini()
-        val terms = async { model?.let { lookUp { it.seriesTerms(title, source) } }.orEmpty() }
+        val model = translator as? LanguageModelTranslator ?: gemini(source)
+        val terms = async { model?.let { lookUp { it.seriesTerms(title) } }.orEmpty() }
         when (source) {
             SourceLanguage.ENGLISH -> {
                 val characters = async { lookUp { characterLookup.characterNames(title) }.orEmpty() }
@@ -655,17 +655,17 @@ class ChapterTranslator(
         null
     }
 
-    private fun gemini(): GeminiTranslator? {
+    private fun gemini(source: SourceLanguage): GeminiTranslator? {
         val apiKey = ApiKeyCipher.decrypt(translationPreferences.apiKey(TranslationService.GEMINI).get())
         val model = translationPreferences.model(TranslationService.GEMINI).get()
         val language = translationPreferences.targetLanguage.get()
-        return if (apiKey.isBlank() || model.isBlank()) null else GeminiTranslator(apiKey, model, language)
+        return if (apiKey.isBlank() || model.isBlank()) null else GeminiTranslator(apiKey, model, language, source)
     }
 
     /**
-     * Returns the models that review OCR's text, each tried when the one before is overloaded or out of quota. For
-     * Gemini, the chosen one, then [REVIEW_FALLBACK_MODEL], which answered in seconds while larger models were
-     * overloaded; a failed review only leaves OCR's text, so the last one waits less on an overloaded server than
+     * Returns the models that review OCR's English text, each tried when the one before is overloaded or out of
+     * quota. For Gemini, the chosen one, then [REVIEW_FALLBACK_MODEL], which answered in seconds while larger models
+     * were overloaded; a failed review only leaves OCR's text, so the last one waits less on an overloaded server than
      * translation does. For Groq, its chosen model.
      */
     private fun reviewers(): List<LanguageModelTranslator> {
@@ -675,11 +675,19 @@ class ChapterTranslator(
         val language = translationPreferences.targetLanguage.get()
         if (apiKey.isBlank() || model.isBlank()) return emptyList()
         if (service == TranslationService.GROQ) {
-            return listOf(OpenAiCompatibleTranslator(service.baseUrl!!, apiKey, model, language))
+            return listOf(
+                OpenAiCompatibleTranslator(service.baseUrl!!, apiKey, model, language, SourceLanguage.ENGLISH),
+            )
         }
         val models = listOf(model, REVIEW_FALLBACK_MODEL).distinct()
         return models.mapIndexed { i, it ->
-            GeminiTranslator(apiKey, it, language, if (i == models.lastIndex) REVIEW_RETRY_DELAYS else emptyList())
+            GeminiTranslator(
+                apiKey,
+                it,
+                language,
+                SourceLanguage.ENGLISH,
+                if (i == models.lastIndex) REVIEW_RETRY_DELAYS else emptyList(),
+            )
         }
     }
 

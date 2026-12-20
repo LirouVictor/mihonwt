@@ -33,8 +33,9 @@ class GeminiTranslator(
     private val apiKey: String,
     private val model: String,
     language: TargetLanguage,
+    source: SourceLanguage,
     override val retryDelays: List<Duration> = PageTranslator.RETRY_DELAYS,
-) : LanguageModelTranslator(language) {
+) : LanguageModelTranslator(language, source) {
 
     override val name = "Gemini"
 
