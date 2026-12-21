@@ -17,6 +17,7 @@ import kotlinx.serialization.json.Json
 import tachiyomi.domain.release.interactor.GetApplicationRelease
 import tachiyomi.domain.release.model.Release
 import tachiyomi.domain.release.service.ReleaseService
+import java.io.IOException
 
 @Inject
 @SingleIn(AppScope::class)
@@ -55,7 +56,7 @@ class ReleaseServiceImpl(
         )
     }
 
-    /** The latest release read from the repository's web pages, without its notes, which only the API gives. */
+    /** The latest release read from the repository's web pages, its notes from those GitHub shows on its page. */
     private suspend fun latestFromPages(repository: String): GithubRelease {
         val noRedirects = networkService.client.newBuilder().followRedirects(false).build()
         val releaseLink = noRedirects.newCall(GET("https://github.com/$repository/releases/latest")).await().use {
@@ -69,8 +70,17 @@ class ReleaseServiceImpl(
         val assets = assetLinkRegex.findAll(assetsPage).map { match ->
             val path = match.groupValues[1]
             GitHubAsset(name = path.substringAfterLast('/'), downloadLink = "https://github.com$path")
+        }.toList()
+        // Notes only help, so a page that can't be read or has changed leaves them out rather than the update
+        val notes = try {
+            val releasePage = networkService.client.newCall(GET(releaseLink)).awaitSuccess().use { it.body.string() }
+            releaseNotesFromPage(releasePage)
+        } catch (e: IOException) {
+            null
+        } catch (e: HttpException) {
+            null
         }
-        return GithubRelease(version = tag, info = null, releaseLink = releaseLink, assets = assets.toList())
+        return GithubRelease(version = tag, info = notes, releaseLink = releaseLink, assets = assets)
     }
 
     private fun getDownloadLink(release: GithubRelease, isFoss: Boolean): String? {
