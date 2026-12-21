@@ -14,7 +14,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.io.Closeable
 import java.io.File
 import java.nio.FloatBuffer
 import kotlin.math.ceil
@@ -30,10 +29,9 @@ import kotlin.math.roundToInt
 class CharspotOcr private constructor(
     private val session: OrtSession,
     private val characters: List<String>,
-) : Closeable {
+) : BubbleReader {
 
-    /** Returns the text in [image], a crop of one bubble's lettering, with how large its letters are. */
-    fun read(image: Bitmap): Reading {
+    override fun read(image: Bitmap): Reading {
         val input = Input.of(image)
         val env = OrtEnvironment.getEnvironment()
         val shape = longArrayOf(1, 3, input.height.toLong(), input.width.toLong())
@@ -49,9 +47,6 @@ class CharspotOcr private constructor(
             }
         }
     }
-
-    /** The [text] read in a bubble, in reading order, with its letters about [letterSize] pixels of the crop. */
-    class Reading(val text: String, val letterSize: Float)
 
     override fun close() = session.close()
 

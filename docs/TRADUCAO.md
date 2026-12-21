@@ -24,6 +24,10 @@ As opções de japonês baixam no primeiro uso o leitor charspot, um segundo det
 números (PP-OCRv6 mangá), cerca de 78 MB no total. O modelo do charspot é livre só para uso não comercial. Num capítulo de teste, um modelo maior
 do Gemini (flash em vez de flash-lite) traduziu o japonês bem melhor.
 
+Em **Quem lê o texto**, a opção **Hayai (japonês, mais preciso)** troca o charspot pelo Hayai OCR: nos capítulos de
+teste ele errou metade das letras e manteve os números inteiros, mas é várias vezes mais lento e baixa cerca de
+185 MB no primeiro uso. O menu do capítulo mostra quanto tempo a leitura levou.
+
 Para versões sem os atalhos, siga a configuração manual.
 
 ## Quero testar sem criar conta
@@ -82,6 +86,7 @@ uma chave de API. Cole a chave no MihonWT, confirme e escolha um modelo quando o
 | Letras pequenas ou trocadas | PP-OCRv6 | Detector no aparelho | Mantenha o tradutor para comparar |
 | Letras estilizadas de mangá | ML Kit + Baberu | Detector no aparelho | Mantenha o tradutor. A primeira leitura baixa cerca de 158 MB |
 | Raw em japonês | charspot (japonês) | Detector no aparelho | Qualquer tradutor. A primeira leitura baixa cerca de 78 MB |
+| Raw em japonês com menos erros, sem pressa | Hayai (japonês) | Detector no aparelho | Qualquer tradutor. A primeira leitura baixa cerca de 185 MB |
 | Faltam legendas ou duas falas se misturam | ML Kit | Gemini, pela imagem | Gemini. Confira a posição do texto |
 | Quero incluir onomatopeias | ML Kit | Só o OCR | Qualquer tradutor. Pode incluir placas e ruído |
 | Quero revisar sem enviar imagens | PP-OCRv6 | Detector no aparelho | DeepL com revisão pelo Groq ou Gemini sem imagens |

@@ -95,7 +95,8 @@ O módulo de tradução começou no [TachiyomiAT](https://github.com/mannu691/Ta
 uso não comercial, CC BY-NC-SA 4.0), [Ascon Bubble](https://huggingface.co/drmzero/ascon-bubble) de drmzero,
 treinado a partir do [detector de ogkalu](https://huggingface.co/ogkalu/comic-text-and-bubble-detector), que o app
 também baixa para raws em japonês, [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) de Kellenok,
-que relê os números em japonês,
+que relê os números em japonês, [Hayai OCR](https://huggingface.co/JustANormalTinkerer/hayai-ocr-v2.7-supernova) de
+JustANormalTinkerer, leitor opcional de japonês,
 [ONNX Runtime](https://onnxruntime.ai/), [SCOWL](http://wordlist.aspell.net/) e
 [Comic Neue](https://github.com/crozynski/comicneue). As licenças estão em **Mais › Sobre**.
 

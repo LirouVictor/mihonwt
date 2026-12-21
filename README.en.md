@@ -145,6 +145,8 @@ MihonWT builds like Mihon: `./gradlew assembleRelease` with JDK 21 and the Andro
   bubbles (code Apache-2.0; weights CC BY-NC-SA 4.0, non-commercial use only), with ogkalu's detector downloaded to
   find Japanese captions and [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) by Kellenok to read
   their numbers again.
+* [Hayai OCR](https://huggingface.co/JustANormalTinkerer/hayai-ocr-v2.7-supernova) by JustANormalTinkerer, an optional
+  Japanese reader.
 * [ML Kit](https://developers.google.com/ml-kit) text recognition and translation.
 
 Their licences are in the app under **More › About › Open source licenses**.

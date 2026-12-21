@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 ### Added
 - Read raw Japanese manga with a new reader option made for Japanese bubbles, which reads lines the other readers miss. With it, DeepL and the offline translator translate from Japanese, the series glossary keeps names consistent, and the English-only text fixes and review are skipped.
+- Read raw Japanese manga with Hayai, an optional reader that makes fewer mistakes and keeps numbers whole, but takes longer and a larger first download.
 - Translate into English, for raw Japanese manga.
 - Set up translation of raw Japanese manga, offline or with Gemini, in one tap. All quick setups now translate into the app’s language.
 - Apply offline or Gemini settings in one tap, with automatic translation off.

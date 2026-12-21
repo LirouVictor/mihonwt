@@ -17,6 +17,7 @@ import ca.mpreg.imagedecoder.ImageDecoder
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.hippo.unifile.UniFile
+import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -44,7 +45,9 @@ import eu.kanade.translation.model.joinLines
 import eu.kanade.translation.model.onlinePageName
 import eu.kanade.translation.recognizer.BaberuOcr
 import eu.kanade.translation.recognizer.BubbleDetector
+import eu.kanade.translation.recognizer.BubbleReader
 import eu.kanade.translation.recognizer.CharspotOcr
+import eu.kanade.translation.recognizer.HayaiOcr
 import eu.kanade.translation.recognizer.JoinedTextFinder
 import eu.kanade.translation.recognizer.Letter
 import eu.kanade.translation.recognizer.LightPixels
@@ -377,13 +380,15 @@ class ChapterTranslator(
                         // Baberu only rereads bubbles the detector found
                         val baberu = detector?.let { baberuOcr() }
                         if (baberu != null) models.markBaberuUsed()
-                        val charspot = detector?.let { charspotOcr() }
-                        if (charspot != null) models.markCharspotUsed()
-                        val ogkalu = charspot?.let { ogkaluDetector() }
+                        val bubbleReader = detector?.let { bubbleReader() }
+                        val ogkalu = bubbleReader?.let { ogkaluDetector() }
                         if (ogkalu != null) models.markOgkaluUsed()
-                        val digitReader = charspot?.let { mangaDigitReader() }
+                        // charspot loses digits of numbers set sideways in columns, which Hayai keeps
+                        val digitReader = bubbleReader
+                            ?.takeIf { translationPreferences.ocrEngine.get() == OcrEngine.CHARSPOT }
+                            ?.let { mangaDigitReader() }
                         if (digitReader != null) models.markMangaDigitsUsed()
-                        // charspot reads only what the detectors find, and ogkalu finds captions over the art that
+                        // Bubble readers read only what the detectors find, and ogkalu finds captions over the art that
                         // the app's detector misses on Japanese pages
                         val finder = if (detector != null && ogkalu != null) {
                             JoinedTextFinder(detector, ogkalu)
@@ -392,7 +397,10 @@ class ChapterTranslator(
                         }
                         times.ocrEngine = context.stringResource(
                             when {
-                                charspot != null -> WTMR.strings.ocr_engine_charspot
+                                bubbleReader != null &&
+                                    translationPreferences.ocrEngine.get() == OcrEngine.HAYAI ->
+                                    WTMR.strings.ocr_engine_hayai
+                                bubbleReader != null -> WTMR.strings.ocr_engine_charspot
                                 ocr != null -> WTMR.strings.ocr_engine_pp_ocr
                                 baberu != null -> WTMR.strings.ocr_engine_baberu
                                 else -> WTMR.strings.ocr_engine_ml_kit
@@ -424,7 +432,7 @@ class ChapterTranslator(
                             finder,
                             ocr,
                             baberu,
-                            charspot,
+                            bubbleReader,
                             digitReader,
                             fixText,
                             times,
@@ -736,7 +744,7 @@ class ChapterTranslator(
         detector: TextFinder?,
         paddleOcr: PaddleOcr?,
         baberu: BaberuOcr?,
-        charspot: CharspotOcr?,
+        bubbleReader: BubbleReader?,
         digitReader: PaddleOcr?,
         fixText: (String) -> String,
         times: Times,
@@ -768,7 +776,7 @@ class ChapterTranslator(
                     val ocr = try {
                         when {
                             // It reads the detector's boxes once they are found
-                            charspot != null -> emptyList<Word>() to 1f
+                            bubbleReader != null -> emptyList<Word>() to 1f
                             paddleOcr != null -> paddleOcr.read(bitmap) to 1f
                             else -> readWithMlKit(bitmap)
                         }
@@ -781,11 +789,11 @@ class ChapterTranslator(
                 val pixels = bitmap.lightPixels()
                 times.bubbles.addAndGet(bubblesStart.elapsedNow().inWholeMilliseconds)
                 val (pageWords, ocrScale) = ocr
-                var words = if (charspot != null) {
-                    val charspotStart = TimeSource.Monotonic.markNow()
+                var words = if (bubbleReader != null) {
+                    val readerStart = TimeSource.Monotonic.markNow()
                     outermostBoxes(textBoxes.orEmpty())
-                        .mapIndexedNotNull { line, box -> readBox(bitmap, box, charspot, digitReader, line, times) }
-                        .also { times.ocr.addAndGet(charspotStart.elapsedNow().inWholeMilliseconds) }
+                        .mapIndexedNotNull { line, box -> readBox(bitmap, box, bubbleReader, digitReader, line, times) }
+                        .also { times.ocr.addAndGet(readerStart.elapsedNow().inWholeMilliseconds) }
                 } else {
                     val stackedStart = TimeSource.Monotonic.markNow()
                     val withStacked = textBoxes?.let { withStackedText(bitmap, it, pageWords, pixels, paddleOcr) }
@@ -794,7 +802,7 @@ class ChapterTranslator(
                     times.reread.addAndGet(stackedMs)
                     withStacked ?: pageWords
                 }
-                textBoxes?.takeIf { charspot == null }?.let { boxesWithoutWords(it, words) }?.forEach { box ->
+                textBoxes?.takeIf { bubbleReader == null }?.let { boxesWithoutWords(it, words) }?.forEach { box ->
                     val rereadStart = TimeSource.Monotonic.markNow()
                     val firstLine = (words.maxOfOrNull { it.line } ?: -1) + 1
                     words = words + if (paddleOcr != null) {
@@ -1130,6 +1138,8 @@ class ChapterTranslator(
 
     private var charspotOcr: CharspotOcr? = null
 
+    private var hayaiOcr: HayaiOcr? = null
+
     private var ogkalu: OgkaluDetector? = null
 
     private var mangaDigitReader: PaddleOcr? = null
@@ -1187,25 +1197,50 @@ class ChapterTranslator(
     }
 
     /**
-     * Returns manga-ocr-charspot when it is chosen to read the bubbles, loading it the first time, which downloads its
-     * model. When it can't be loaded, as without a connection, says why and returns null, so PP-OCRv6's reading stays.
+     * Returns the model chosen to read the bubbles, manga-ocr-charspot or Hayai, loading it the first time, which
+     * downloads it. When it can't be loaded, as without a connection, says why and returns null, so ML Kit reads the
+     * chapter.
      */
-    private suspend fun charspotOcr(): CharspotOcr? {
-        if (translationPreferences.ocrEngine.get() != OcrEngine.CHARSPOT) return null
-        charspotOcr?.let { return it }
-        if (!CharspotOcr.isDownloaded(context)) {
-            val message = context.stringResource(WTMR.strings.translation_charspot_downloading)
+    private suspend fun bubbleReader(): BubbleReader? = when (translationPreferences.ocrEngine.get()) {
+        OcrEngine.CHARSPOT -> {
+            val charspot = charspotOcr ?: loadBubbleReader(
+                isDownloaded = CharspotOcr.isDownloaded(context),
+                downloading = WTMR.strings.translation_charspot_downloading,
+                unavailable = WTMR.strings.translation_charspot_unavailable,
+            ) { CharspotOcr.load(context) }?.also { charspotOcr = it }
+            charspot?.also { models.markCharspotUsed() }
+        }
+        OcrEngine.HAYAI -> {
+            val hayai = hayaiOcr ?: loadBubbleReader(
+                isDownloaded = HayaiOcr.isDownloaded(context),
+                downloading = WTMR.strings.translation_hayai_downloading,
+                unavailable = WTMR.strings.translation_hayai_unavailable,
+            ) { HayaiOcr.load(context) }?.also { hayaiOcr = it }
+            hayai?.also { models.markHayaiUsed() }
+        }
+        else -> null
+    }
+
+    /**
+     * Returns what [load] loads, first saying it is [downloading] when it is not on the device, or null after saying
+     * why it is [unavailable].
+     */
+    private suspend fun <T : BubbleReader> loadBubbleReader(
+        isDownloaded: Boolean,
+        downloading: StringResource,
+        unavailable: StringResource,
+        load: suspend () -> T,
+    ): T? {
+        if (!isDownloaded) {
+            val message = context.stringResource(downloading)
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
         }
         return try {
-            CharspotOcr.load(context).also { charspotOcr = it }
+            load()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)
-            val message = context.stringResource(
-                WTMR.strings.translation_charspot_unavailable,
-                e.message ?: e.toString(),
-            )
+            val message = context.stringResource(unavailable, e.message ?: e.toString())
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
             null
         }
@@ -1498,18 +1533,18 @@ class ChapterTranslator(
     }
 
     /**
-     * Returns the word [charspot] reads in [box], on line [line], or null when it reads nothing there. A number in it is
-     * read again by [digitReader], whose digits it takes where charspot lost some.
+     * Returns the word [reader] reads in [box], on line [line], or null when it reads nothing there. A number in it is
+     * read again by [digitReader], whose digits it takes where the reader lost some.
      */
     private fun readBox(
         page: Bitmap,
         box: TextBox,
-        charspot: CharspotOcr,
+        reader: BubbleReader,
         digitReader: PaddleOcr?,
         line: Int,
         times: Times,
     ): Word? {
-        val reading = readAround(page, box) { charspot.read(it) }
+        val reading = readAround(page, box) { reader.read(it) }
         if (reading.text.isBlank()) return null
         val text = if (digitReader != null && reading.text.any { it in '0'..'9' }) {
             val rereadStart = TimeSource.Monotonic.markNow()

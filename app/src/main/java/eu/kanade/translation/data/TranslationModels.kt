@@ -11,6 +11,7 @@ import dev.zacsweers.metro.SingleIn
 import eu.kanade.translation.TranslationNotifier
 import eu.kanade.translation.recognizer.BaberuOcr
 import eu.kanade.translation.recognizer.CharspotOcr
+import eu.kanade.translation.recognizer.HayaiOcr
 import eu.kanade.translation.recognizer.OgkaluDetector
 import eu.kanade.translation.recognizer.PaddleModels
 import eu.kanade.translation.recognizer.PaddleOcr
@@ -41,9 +42,8 @@ data class DownloadedModel(
 )
 
 /**
- * The models the app downloads, PP-OCRv6 and its manga version, Baberu, manga-ocr-charspot, ogkalu's detector and ML
- * Kit's offline languages, with when each
- * was last used, so those left unused can be deleted. The bubble detector comes with the app and can't be.
+ * The models the app downloads, PP-OCRv6 and its manga version, Baberu, manga-ocr-charspot, Hayai, ogkalu's detector
+ * and ML Kit's offline languages, with when each was last used, so those left unused can be deleted. The bubble detector comes with the app and can't be.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -54,7 +54,7 @@ class TranslationModels(
 ) {
 
     suspend fun downloaded(): List<DownloadedModel> = withContext(Dispatchers.IO) {
-        listOfNotNull(paddle(), baberu(), charspot(), mangaDigits(), ogkalu()) + offlineLanguages()
+        listOfNotNull(paddle(), baberu(), charspot(), hayai(), mangaDigits(), ogkalu()) + offlineLanguages()
     }
 
     fun markPaddleUsed() = markUsed(PP_OCR)
@@ -62,6 +62,8 @@ class TranslationModels(
     fun markBaberuUsed() = markUsed(BABERU)
 
     fun markCharspotUsed() = markUsed(CHARSPOT)
+
+    fun markHayaiUsed() = markUsed(HAYAI)
 
     fun markOgkaluUsed() = markUsed(OGKALU)
 
@@ -76,6 +78,7 @@ class TranslationModels(
             key == PP_OCR -> PaddleOcr.delete(context)
             key == BABERU -> BaberuOcr.delete(context)
             key == CHARSPOT -> CharspotOcr.delete(context)
+            key == HAYAI -> HayaiOcr.delete(context)
             key == OGKALU -> OgkaluDetector.delete(context)
             key == MANGA_DIGITS -> PaddleOcr.delete(context, PaddleModels.MANGA)
             else -> {
@@ -147,6 +150,19 @@ class TranslationModels(
         )
     }
 
+    private fun hayai(): DownloadedModel? {
+        val bytes = HayaiOcr.downloadedBytes(context)
+        if (bytes == 0L) return null
+        return DownloadedModel(
+            key = HAYAI,
+            name = context.stringResource(WTMR.strings.translation_model_hayai),
+            bytes = bytes,
+            bytesEstimated = false,
+            inUse = preferences.ocrEngine.get() == OcrEngine.HAYAI,
+            lastUsed = lastUsed(HAYAI),
+        )
+    }
+
     private fun mangaDigits(): DownloadedModel? {
         val bytes = PaddleOcr.downloadedBytes(context, PaddleModels.MANGA)
         if (bytes == 0L) return null
@@ -168,7 +184,7 @@ class TranslationModels(
             name = context.stringResource(WTMR.strings.translation_model_ogkalu),
             bytes = bytes,
             bytesEstimated = false,
-            inUse = preferences.ocrEngine.get() == OcrEngine.CHARSPOT,
+            inUse = preferences.ocrEngine.get() in setOf(OcrEngine.CHARSPOT, OcrEngine.HAYAI),
             lastUsed = lastUsed(OGKALU),
         )
     }
@@ -209,6 +225,7 @@ class TranslationModels(
         private const val PP_OCR = "pp_ocr"
         private const val BABERU = "baberu"
         private const val CHARSPOT = "charspot"
+        private const val HAYAI = "hayai"
         private const val OGKALU = "ogkalu"
         private const val MANGA_DIGITS = "pp_ocr_manga"
         private const val OFFLINE_PREFIX = "mlkit_translate_"
