@@ -10,7 +10,10 @@ enum class SourceLanguage(val englishName: String, val deepLCode: String, val ml
     ;
 
     companion object {
-        /** The language [engine] reads: manga-ocr-charspot reads only Japanese, the others are for English. */
-        fun readBy(engine: OcrEngine) = if (engine == OcrEngine.CHARSPOT) JAPANESE else ENGLISH
+        /** The language [engine] reads: manga-ocr-charspot and Hayai read Japanese, the others are for English. */
+        fun readBy(engine: OcrEngine) = when (engine) {
+            OcrEngine.CHARSPOT, OcrEngine.HAYAI -> JAPANESE
+            OcrEngine.ML_KIT, OcrEngine.PP_OCR, OcrEngine.BABERU -> ENGLISH
+        }
     }
 }

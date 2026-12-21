@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 ### Added
 - Read raw Japanese manga with a new reader option made for Japanese bubbles, which reads lines the other readers miss. With it, DeepL and the offline translator translate from Japanese, the series glossary keeps names consistent, and the English-only text fixes and review are skipped.
+- Read raw Japanese manga with Hayai, an optional reader that makes fewer mistakes and keeps numbers whole, but takes longer and a larger first download.
 - Translate into English, for raw Japanese manga.
 - Set up translation of raw Japanese manga, offline or with Gemini, in one tap. All quick setups now translate into the app’s language.
 - Apply offline or Gemini settings in one tap, with automatic translation off.
@@ -57,6 +58,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Use Material3 ModalBottomSheet instead of a vendored one for phones in AdaptiveSheet ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Improved
+- Text review before translation now also works for raw Japanese manga, fixing misread characters and numbers the reader cut short.
+- Raw Japanese manga keep their numbers whole, as 100 or 24, even without text review: a small extra reader, downloaded once, reads them again.
+- When an AI service skips some lines, only those are asked for again, so the lines it already translated keep their translation.
 - Japanese chapters translated with Gemini or another AI service: better at telling who is being spoken to, at lines that sound negative but aren't, and at keeping the same word for the same thing.
 - Avoid loading the local bubble detector when Gemini finds bubbles and release saved page images when a translation is removed from the queue.
 - Download the page being read first in online chapters ([@wwww-wwww](https://github.com/wwww-wwww), [@AntsyLich](https://github.com/AntsyLich))

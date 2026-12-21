@@ -72,10 +72,19 @@ abstract class LanguageModelTranslator(
         val systemPrompt = systemPrompt(translationPrompt(language) + sourceNotes(source), series, glossary)
         val pageImages = images.filterKeys { it in pages }
         var output = request(systemPrompt, input.toString(), pageImages, onRetry)
-        // Models now and then skip a block, which would stay in English; a second answer is usually complete
-        if (countMissing(pages, output) > 0) {
-            val retry = request(systemPrompt, input.toString(), pageImages, onRetry)
-            if (countMissing(pages, retry) < countMissing(pages, output)) output = retry
+        // Models now and then skip blocks, which would stay untranslated, so those alone are asked again: a smaller
+        // request is answered more surely, and the blocks already translated keep their answer
+        val missing = missingBlocks(pages, output)
+        if (missing.isNotEmpty()) {
+            val missingInput = buildJsonObject {
+                missing.forEach { (name, indices) ->
+                    putJsonObject(name) {
+                        indices.forEach { i -> put(i.toString(), pages.getValue(name).blocks[i].text.joinLines()) }
+                    }
+                }
+            }
+            val retry = request(systemPrompt, missingInput.toString(), pageImages.filterKeys { it in missing }, onRetry)
+            output = withAnswers(output, retry, missing)
         }
 
         pages.forEach { (name, page) ->
@@ -134,7 +143,7 @@ abstract class LanguageModelTranslator(
     }
 
     /**
-     * Returns the English text of each block of [pages] as the model reads it on their [images], or as context tells
+     * Returns the text of each block of [pages] as the model reads it on their [images], or as context tells
      * without them, fixing what OCR misread, for a translator that can't see the pages: by page name, then by block
      * index. Blocks the model didn't answer for are left out.
      */
@@ -153,7 +162,7 @@ abstract class LanguageModelTranslator(
             }
         }
         val prompt = systemPrompt(
-            if (pageImages.isEmpty()) CORRECT_TEXT_ONLY_PROMPT else CORRECT_TEXT_PROMPT,
+            correctTextPrompt(source, withImages = pageImages.isNotEmpty()),
             series,
             emptyMap(),
         )
@@ -230,11 +239,12 @@ abstract class LanguageModelTranslator(
         return parseReply(reply) ?: throw InvalidReplyException(name, reply)
     }
 
-    private fun countMissing(pages: Map<String, PageTranslation>, output: JsonObject): Int {
-        return pages.entries.sumOf { (name, page) ->
+    /** Returns the indices of the blocks of each page of [pages] that [output] has no translation for. */
+    private fun missingBlocks(pages: Map<String, PageTranslation>, output: JsonObject): Map<String, List<Int>> {
+        return pages.mapValues { (name, page) ->
             val translations = output[name] as? JsonObject
-            page.blocks.indices.count { (translations?.get(it.toString()) as? JsonPrimitive)?.contentOrNull == null }
-        }
+            page.blocks.indices.filter { (translations?.get(it.toString()) as? JsonPrimitive)?.contentOrNull == null }
+        }.filterValues { it.isNotEmpty() }
     }
 
     /** Returns the names of the models this API key can use, to pick one from. */
@@ -299,7 +309,12 @@ abstract class LanguageModelTranslator(
             """,
         ).jsonObject
 
-        private val CORRECT_TEXT_PROMPT = """
+        private fun correctTextPrompt(source: SourceLanguage, withImages: Boolean) = when (source) {
+            SourceLanguage.ENGLISH -> if (withImages) CORRECT_ENGLISH_PROMPT else CORRECT_ENGLISH_ONLY_PROMPT
+            SourceLanguage.JAPANESE -> if (withImages) CORRECT_JAPANESE_PROMPT else CORRECT_JAPANESE_ONLY_PROMPT
+        }
+
+        private val CORRECT_ENGLISH_PROMPT = """
             You fix OCR mistakes in comic lettering. You'll receive page images, each after its file name, and a JSON object mapping each file name to numbered blocks of the English text that OCR read on that page; each block is one speech bubble or caption.
 
             For each block, return its text as it is actually lettered on the page image: fix misread letters (D read for P, 0 for O, 2 for Z or ?), words run together or split, lines OCR skipped inside the same bubble, and punctuation. Keep the text in English and in the same case as lettered; never translate, rephrase, or move text between blocks. If a block is not lettering (sound effects drawn in the art, signs, noise), return it unchanged.
@@ -307,10 +322,26 @@ abstract class LanguageModelTranslator(
             Under "pages", return an entry per page with its file name as "page" and, under "blocks", each block's number as "n" and its corrected "text".
         """.trimIndent()
 
-        private val CORRECT_TEXT_ONLY_PROMPT = """
+        private val CORRECT_ENGLISH_ONLY_PROMPT = """
             You fix OCR mistakes in comic lettering. You'll receive a JSON object mapping each page's file name to numbered blocks of the English text that OCR read on that page; each block is one speech bubble or caption.
 
             For each block, return its text as it is most likely lettered, judging from the context, the series and how English reads: fix misread letters (D read for P, 0 for O, 2 for Z or ?), words run together or split, and punctuation. Keep the text in English and in the same case as lettered; never translate, rephrase, or move text between blocks. If a block is not lettering (sound effects, signs, noise) or you can't tell what it says, return it unchanged.
+
+            Under "pages", return an entry per page with its file name as "page" and, under "blocks", each block's number as "n" and its corrected "text".
+        """.trimIndent()
+
+        private val CORRECT_JAPANESE_PROMPT = """
+            You fix OCR mistakes in Japanese manga lettering. You'll receive page images, each after its file name, and a JSON object mapping each file name to numbered blocks of the Japanese text that OCR read on that page; each block is one speech bubble or caption.
+
+            For each block, return its text as it is actually lettered on the page image: fix misread kanji and kana, and digits OCR dropped from numbers set sideways inside vertical text (100 read as 0, 24 as 4). Leave out furigana. Keep the text in Japanese; never translate, rephrase, or move text between blocks. If a block is not lettering (sound effects drawn in the art, signs, noise), return it unchanged.
+
+            Under "pages", return an entry per page with its file name as "page" and, under "blocks", each block's number as "n" and its corrected "text".
+        """.trimIndent()
+
+        private val CORRECT_JAPANESE_ONLY_PROMPT = """
+            You fix OCR mistakes in Japanese manga lettering. You'll receive a JSON object mapping each page's file name to numbered blocks of the Japanese text that OCR read on that page; each block is one speech bubble or caption.
+
+            For each block, return its text as it is most likely lettered, judging from the context, the series and how Japanese reads: fix misread kanji and kana. Numbers may have lost digits, but leave them as read, as the context can't tell which. Keep the text in Japanese; never translate, rephrase, or move text between blocks. If a block is not lettering (sound effects, signs, noise) or you can't tell what it says, return it unchanged.
 
             Under "pages", return an entry per page with its file name as "page" and, under "blocks", each block's number as "n" and its corrected "text".
         """.trimIndent()
@@ -438,3 +469,19 @@ private fun merged(objects: List<JsonObject>): JsonObject = JsonObject(
         }
     },
 )
+
+/**
+ * Returns [output] with the translations [retry] gives for the [missing] blocks, by page name and block index, added
+ * to each page's. Anything else in [retry] is left out, so a block answered the first time keeps that answer.
+ */
+internal fun withAnswers(output: JsonObject, retry: JsonObject, missing: Map<String, List<Int>>): JsonObject {
+    val answers = missing.mapNotNull { (name, indices) ->
+        val retried = retry[name] as? JsonObject ?: return@mapNotNull null
+        val keys = indices.map { it.toString() }.toSet()
+        val found = retried.filter { (key, value) -> key in keys && (value as? JsonPrimitive)?.contentOrNull != null }
+        if (found.isEmpty()) return@mapNotNull null
+        val earlier = output[name] as? JsonObject
+        name to JsonObject(earlier.orEmpty() + found)
+    }
+    return JsonObject(output + answers)
+}

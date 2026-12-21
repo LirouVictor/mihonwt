@@ -1,0 +1,15 @@
+{
+  "uniqueId": "huggingface.co:Kellenok:PP-OCRv6_manga",
+  "artifactVersion": "v0.3 (d658389)",
+  "name": "PP-OCRv6_manga",
+  "description": "PP-OCRv6 text detection and recognition models fine-tuned on Japanese manga, downloaded to read numbers in Japanese text again.",
+  "website": "https://huggingface.co/Kellenok/PP-OCRv6_manga",
+  "developers": [
+    {
+      "name": "Kellenok"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0"
+  ]
+}
