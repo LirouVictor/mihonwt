@@ -83,4 +83,30 @@ class StartingGlossaryTest {
             CharacterLookup.japaneseNamesOf(reply),
         )
     }
+
+    @Test
+    fun `Japanese names are spelled as the series spells them in letters`() {
+        val glossary = mapOf(
+            "五条悟" to "Satoru Gojou",
+            "虎杖悠仁" to "Yuuji Itadori",
+            "東堂葵" to "Aoi Toudou",
+            "Satoru Gojou" to "Satoru Gojou",
+        )
+
+        assertEquals(
+            mapOf(
+                "五条悟" to "Satoru Gojo",
+                "虎杖悠仁" to "Yuji Itadori",
+                "東堂葵" to "Aoi Toudou",
+                "Satoru Gojou" to "Satoru Gojou",
+            ),
+            withSeriesSpelling(glossary, listOf("Gojo", "Satoru Gojou", "Yuji", "sensei")),
+        )
+    }
+
+    @Test
+    fun `bracketed terms are left out`() {
+        assertEquals(false, isGlossaryTerm("Yooji (Yuuji Itadori)") { false })
+        assertEquals(true, isGlossaryTerm("Prof. Aoi") { false })
+    }
 }
