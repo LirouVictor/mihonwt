@@ -110,16 +110,14 @@ class OgkaluDetector private constructor(private val session: OrtSession) : Text
                 .orEmpty()
                 .toList()
 
-        /** Loads the model, first downloading it if it isn't on the device yet. */
-        suspend fun load(context: Context): OgkaluDetector = withContext(Dispatchers.IO) {
+        /** Loads the model, first downloading it if it isn't on the device yet, as [listener] hears. */
+        suspend fun load(context: Context, listener: DownloadListener): OgkaluDetector = withContext(Dispatchers.IO) {
             val file = file(context)
-            if (file.length() != MODEL_SIZE) {
-                downloadModelFile(
-                    "https://huggingface.co/ogkalu/comic-text-and-bubble-detector/resolve/$REVISION/$MODEL",
-                    MODEL_SIZE,
-                    file,
-                )
-            }
+            val model = ModelFile(
+                "https://huggingface.co/ogkalu/comic-text-and-bubble-detector/resolve/$REVISION/$MODEL",
+                MODEL_SIZE,
+            )
+            downloadModelFiles(mapOf(file to model), listener)
             val environment = OrtEnvironment.getEnvironment()
             // XNNPACK runs the model's convolutions with ARM's vector instructions; the rest stays on the default CPU
             // provider, which also takes over when XNNPACK can't load

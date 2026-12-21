@@ -41,6 +41,8 @@
     <string name="action_retranslate">Traduzir de novo</string>
     <string name="translation_queued">Esperando na fila</string>
     <string name="translation_progress_ocr">Lendo a página %1$d de %2$d</string>
+    <string name="translation_progress_download">Baixando %1$s: %2$s de %3$s</string>
+    <string name="translation_progress_loading">Carregando os modelos de leitura</string>
     <string name="translation_error_no_model">Escolha um modelo em Configurações › Tradução</string>
     <string name="translation_error_same_language">O capítulo já está em inglês: escolha outro idioma, ou o leitor charspot (japonês) para raws, em Configurações › Tradução</string>
     <string name="pref_translation_service">Serviço de tradução</string>

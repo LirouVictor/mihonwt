@@ -41,6 +41,8 @@
     <string name="action_retranslate">Translate again</string>
     <string name="translation_queued">Waiting in the queue</string>
     <string name="translation_progress_ocr">Reading page %1$d of %2$d</string>
+    <string name="translation_progress_download">Downloading %1$s: %2$s of %3$s</string>
+    <string name="translation_progress_loading">Loading the reading models</string>
     <string name="translation_error_no_model">Choose a model in Settings › Translation</string>
     <string name="translation_error_same_language">The chapter is already in English: choose another language, or the charspot (Japanese) reader for raws, in Settings › Translation</string>
     <string name="pref_translation_service">Translation service</string>

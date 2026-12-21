@@ -134,18 +134,13 @@ class CharspotOcr private constructor(
                 .orEmpty()
                 .toList()
 
-        /** Loads the model, first downloading its files if they aren't on the device yet. */
-        suspend fun load(context: Context): CharspotOcr = withContext(Dispatchers.IO) {
-            FILES.forEach { (path, size) ->
-                val file = file(context, path)
-                if (file.length() != size) {
-                    downloadModelFile(
-                        "https://huggingface.co/muscgab/manga-ocr-charspot-small/resolve/$REVISION/$path",
-                        size,
-                        file,
-                    )
-                }
+        /** Loads the model, first downloading its files if they aren't on the device yet, as [listener] hears. */
+        suspend fun load(context: Context, listener: DownloadListener): CharspotOcr = withContext(Dispatchers.IO) {
+            val files = FILES.entries.associate { (path, size) ->
+                file(context, path) to
+                    ModelFile("https://huggingface.co/muscgab/manga-ocr-charspot-small/resolve/$REVISION/$path", size)
             }
+            downloadModelFiles(files, listener)
             // Without XNNPACK, as each bubble's crop is a different size, like the PP-OCRv6 lines that crashed it
             val session = OrtEnvironment.getEnvironment().createSession(
                 file(context, MODEL).path,
