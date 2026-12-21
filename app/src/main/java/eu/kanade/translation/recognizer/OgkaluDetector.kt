@@ -146,7 +146,10 @@ internal fun ogkaluTextBoxes(labels: LongArray, boxes: Array<FloatArray>, scores
             val (left, top, right, bottom) = boxes[i].toList()
             labels[i] == label && scores[i] >= minScore && right > left && bottom > top
         }
-        .map { i -> Pair(scores[i], boxes[i].let { (left, top, right, bottom) -> TextBox(left, top, right, bottom) }) }
+        .map { i ->
+            val (left, top, right, bottom) = boxes[i].toList()
+            Pair(scores[i], TextBox(left, top, right, bottom, isOverArt = label == OGKALU_TEXT_OUTSIDE_BUBBLE))
+        }
     val texts = found(OGKALU_TEXT_IN_BUBBLE, MIN_TEXT_IN_BUBBLE_SCORE) +
         found(OGKALU_TEXT_OUTSIDE_BUBBLE, MIN_TEXT_OUTSIDE_BUBBLE_SCORE)
     val kept = mutableListOf<TextBox>()

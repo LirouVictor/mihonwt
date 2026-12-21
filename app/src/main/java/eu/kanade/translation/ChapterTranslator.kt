@@ -66,11 +66,11 @@ import eu.kanade.translation.recognizer.blocksOfFoundText
 import eu.kanade.translation.recognizer.boxesToReread
 import eu.kanade.translation.recognizer.boxesWithoutWords
 import eu.kanade.translation.recognizer.bubbleBlocks
+import eu.kanade.translation.recognizer.checkedByDetector
 import eu.kanade.translation.recognizer.correctionOf
 import eu.kanade.translation.recognizer.fixLetteringMistakes
 import eu.kanade.translation.recognizer.grownIntoBubble
 import eu.kanade.translation.recognizer.inBubble
-import eu.kanade.translation.recognizer.inOutline
 import eu.kanade.translation.recognizer.inReadingOrder
 import eu.kanade.translation.recognizer.isCjk
 import eu.kanade.translation.recognizer.isCorrectionOf
@@ -821,9 +821,12 @@ class ChapterTranslator(
                 val found = page.blocks
                 page.blocks = found
                     .map {
-                        val inBubble =
+                        val placed =
                             it.inBubble(bitmap.width, bitmap.height, found, pixels, words) ?: it.grownIntoBubble(bitmap)
-                        textBoxes?.let { boxes -> inBubble.inOutline(boxes) } ?: inBubble
+                        textBoxes?.let { boxes ->
+                            it.checkedByDetector(placed, boxes, pixels, bitmap.width, bitmap.height)
+                        }
+                            ?: placed
                     }
                     .inReadingOrder(translation.isRightToLeft())
                     .withOverlapsJoined()

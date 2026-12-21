@@ -98,6 +98,8 @@ class TextBox(
     val right: Float,
     val bottom: Float,
     val outline: TextBox? = null,
+    /** Whether the detector found this text outside any bubble. */
+    val isOverArt: Boolean = false,
 )
 
 /**
@@ -109,21 +111,67 @@ internal fun withOutlines(texts: List<TextBox>, outlines: List<TextBox>): List<T
         .filter { text.shareInside(it) >= MIN_SHARE_IN_OUTLINE }
         .minByOrNull { (it.right - it.left) * (it.bottom - it.top) }
         ?: return@map text
-    TextBox(text.left, text.top, text.right, text.bottom, outline)
+    TextBox(text.left, text.top, text.right, text.bottom, outline, text.isOverArt)
 }
 
 /**
- * Returns this block with the [TextBox.outline] of the smallest of [boxes] around its center, its bubble and box cut
- * down to it: a dashed outline, or a clear bubble's, lets the bubble's fill and the box's growth run out into the art.
+ * Returns [placed], this block as placed in its bubble, checked against the smallest of the detector's [boxes] around
+ * this block's center. Inside the [TextBox.outline] the detector found around its bubble, its bubble and box are cut
+ * down to it, as a dashed outline lets the bubble's fill and the box's growth run out into the art. Text the detector
+ * found outside bubbles, with art around it, stays this block without a bubble: the light space its fill found was
+ * only the white edging around its letters. [pixels] are those of a page of [imageWidth] by [imageHeight].
  */
-fun TranslationBlock.inOutline(boxes: List<TextBox>): TranslationBlock {
+fun TranslationBlock.checkedByDetector(
+    placed: TranslationBlock,
+    boxes: List<TextBox>,
+    pixels: LightPixels,
+    imageWidth: Int,
+    imageHeight: Int,
+): TranslationBlock {
     val centerX = x + width / 2
     val centerY = y + height / 2
-    val outline = boxes
+    val box = boxes
         .filter { centerX in it.left..it.right && centerY in it.top..it.bottom }
         .minByOrNull { (it.right - it.left) * (it.bottom - it.top) }
-        ?.outline
-        ?: return this
+        ?: return placed
+    val outline = box.outline
+    return when {
+        outline != null -> placed.inOutline(outline)
+        box.isOverArt && placed.bubble.isNotEmpty() && isOnArt(pixels, imageWidth, imageHeight) -> this
+        else -> placed
+    }
+}
+
+/** Whether most of a ring around this block's text, from half a letter to a letter and a half out, isn't light. */
+private fun TranslationBlock.isOnArt(pixels: LightPixels, imageWidth: Int, imageHeight: Int): Boolean {
+    fun grown(letters: Float): IntArray {
+        val margin = symHeight * letters
+        return intArrayOf(
+            (x - margin).toInt().coerceIn(0, imageWidth),
+            (y - margin).toInt().coerceIn(0, imageHeight),
+            ceil(x + width + margin).toInt().coerceIn(0, imageWidth),
+            ceil(y + height + margin).toInt().coerceIn(0, imageHeight),
+        )
+    }
+    val (left, top, right, bottom) = grown(RING_OUTER_LETTERS)
+    val (innerLeft, innerTop, innerRight, innerBottom) = grown(RING_INNER_LETTERS)
+    if (right <= left || bottom <= top) return false
+    val light = pixels.read(left, top, right, bottom)
+    val columns = right - left
+    var ring = 0
+    var dark = 0
+    light.forEachIndexed { i, isLight ->
+        val px = left + i % columns
+        val py = top + i / columns
+        if (px in innerLeft..<innerRight && py in innerTop..<innerBottom) return@forEachIndexed
+        ring++
+        if (!isLight) dark++
+    }
+    return ring > 0 && dark >= ring * MIN_ART_SHARE
+}
+
+/** This block with its bubble and box cut down to [outline], the box a detector found around its whole bubble. */
+internal fun TranslationBlock.inOutline(outline: TextBox): TranslationBlock {
     // Detectors' boxes may stop short of the outline's stroke
     val margin = min(outline.right - outline.left, outline.bottom - outline.top) * OUTLINE_MARGIN_SHARE
     val left = outline.left - margin
@@ -169,6 +217,7 @@ fun textBoxes(rows: Array<FloatArray>, pageScale: Float): List<TextBox> {
             top = (centerY - height / 2) * pageScale,
             right = (centerX + width / 2) * pageScale,
             bottom = (centerY + height / 2) * pageScale,
+            isOverArt = label == LABEL_TEXT_OUTSIDE_BUBBLE,
         )
         Triple(label, score, box).takeIf { width > 0 && height > 0 }
     }
@@ -450,6 +499,9 @@ private const val LABEL_TEXT_OUTSIDE_BUBBLE = 2
 private const val MIN_TEXT_SCORE = 0.35f
 internal const val MIN_OUTLINE_SCORE = 0.3f
 private const val OUTLINE_MARGIN_SHARE = 0.05f
+private const val RING_INNER_LETTERS = 0.5f
+private const val RING_OUTER_LETTERS = 1.5f
+private const val MIN_ART_SHARE = 0.45f
 private const val MIN_SHARE_IN_OUTLINE = 0.8f
 internal const val MAX_SAME_TEXT_OVERLAP = 0.5f
 
