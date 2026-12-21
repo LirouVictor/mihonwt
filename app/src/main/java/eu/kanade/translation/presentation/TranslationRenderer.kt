@@ -127,14 +127,20 @@ class TranslationRenderer(
     }
 
     /**
-     * The inside of this block's [TranslationBlock.outline], short of its stroke and rounded corners, when it holds no
-     * painted bubble: a clear bubble showing the art, or one whose outline let its fill run out.
+     * The inside of this block's [TranslationBlock.outline], short of its stroke, within which its bubble is painted
+     * with rounded corners, as the detector's box is square where the bubble is round.
      */
-    private fun TranslationBlock.clearOutline(): RectF? {
-        val area = outline?.takeIf { bubble.isEmpty() && abs(angle) < MAX_UPRIGHT_ANGLE } ?: return null
+    private fun TranslationBlock.insideOutline(): RectF? {
+        val area = outline?.takeIf { abs(angle) < MAX_UPRIGHT_ANGLE } ?: return null
         val inset = min(area.width, area.height) * OUTLINE_INSET_SHARE
         return RectF(area.x + inset, area.y + inset, area.x + area.width - inset, area.y + area.height - inset)
     }
+
+    /**
+     * The [insideOutline] of a block that holds no painted bubble: a clear bubble showing the art, or one whose outline
+     * let its fill run out.
+     */
+    private fun TranslationBlock.clearOutline(): RectF? = insideOutline()?.takeIf { bubble.isEmpty() }
 
     /** This block grown over its [clearOutline], for its translation to take the whole bubble. */
     private fun TranslationBlock.inClearOutline(): TranslationBlock {
@@ -296,7 +302,7 @@ class TranslationRenderer(
                         cornerRadius = symHeight / 4,
                         letterSize = symHeight,
                         background = block.background,
-                        outline = block.clearOutline(),
+                        outline = block.insideOutline(),
                         translation = translation,
                         text = shaped.text,
                     )
@@ -314,7 +320,7 @@ class TranslationRenderer(
             cornerRadius = symHeight / 4,
             letterSize = symHeight,
             background = block.background,
-            outline = block.clearOutline(),
+            outline = block.insideOutline(),
             translation = translation,
             text = text,
         )
@@ -620,7 +626,7 @@ class TranslationRenderer(
          * translation, which is then outlined to stand out from it.
          */
         val background: Int?,
-        /** Where the art is blurred behind its text, inside a bubble's outline that holds no painted bubble. */
+        /** The inside of the outline of the bubble around its text, which its bubble or blurred art stays within. */
         val outline: RectF?,
         val translation: String,
         val text: StaticLayout,
@@ -645,14 +651,14 @@ class TranslationRenderer(
         }
 
         fun drawBackground(canvas: Canvas) = canvas.withSave {
+            outline?.let { inside ->
+                val radius = min(inside.width(), inside.height()) * OUTLINE_CORNER_SHARE
+                clipPath(Path().apply { addRoundRect(inside, radius, radius, Path.Direction.CW) })
+            }
             bubblePaint.color = background ?: Color.WHITE
             drawPath(bubbleShape, bubblePaint)
             val backdrop = backdrops[this@Block]
             if (backdrop != null) {
-                outline?.let { inside ->
-                    val radius = min(inside.width(), inside.height()) * OUTLINE_CORNER_SHARE
-                    clipPath(Path().apply { addRoundRect(inside, radius, radius, Path.Direction.CW) })
-                }
                 drawBitmap(backdrop.bitmap, null, backdrop.bounds, backdropPaint)
             } else if (bubble.isEmpty()) {
                 translate(centerX, centerY)
@@ -736,7 +742,7 @@ class TranslationRenderer(
         const val MAX_MARGIN_SHARE = 0.1f
 
         /** How far in from a detector's box around a bubble its outline's stroke and corners end, over its size. */
-        const val OUTLINE_INSET_SHARE = 0.06f
+        const val OUTLINE_INSET_SHARE = 0.04f
         const val OUTLINE_CORNER_SHARE = 0.3f
 
         /** Height to width ratio from which a box holding a single word may be lettered a letter per line. */
