@@ -136,39 +136,44 @@ class OgkaluDetector private constructor(private val session: OrtSession) : Text
     }
 }
 
-/** Returns the text boxes of the detector's output, without those it found twice, once with each label. */
+/**
+ * Returns the text boxes of the detector's output, without those it found twice, once with each label, each with the
+ * box it found around its bubble as its [TextBox.outline].
+ */
 internal fun ogkaluTextBoxes(labels: LongArray, boxes: Array<FloatArray>, scores: FloatArray): List<TextBox> {
-    val found = labels.indices
+    fun found(label: Long, minScore: Float) = labels.indices
         .filter { i ->
-            val minScore = when (labels[i]) {
-                OGKALU_TEXT_IN_BUBBLE -> MIN_TEXT_IN_BUBBLE_SCORE
-                OGKALU_TEXT_OUTSIDE_BUBBLE -> MIN_TEXT_OUTSIDE_BUBBLE_SCORE
-                else -> return@filter false
-            }
             val (left, top, right, bottom) = boxes[i].toList()
-            scores[i] >= minScore && right > left && bottom > top
+            labels[i] == label && scores[i] >= minScore && right > left && bottom > top
         }
-        .sortedByDescending { scores[it] }
-        .map { i -> boxes[i].let { (left, top, right, bottom) -> TextBox(left, top, right, bottom) } }
+        .map { i -> Pair(scores[i], boxes[i].let { (left, top, right, bottom) -> TextBox(left, top, right, bottom) }) }
+    val texts = found(OGKALU_TEXT_IN_BUBBLE, MIN_TEXT_IN_BUBBLE_SCORE) +
+        found(OGKALU_TEXT_OUTSIDE_BUBBLE, MIN_TEXT_OUTSIDE_BUBBLE_SCORE)
     val kept = mutableListOf<TextBox>()
-    found.forEach { box -> if (kept.none { it.overlapShare(box) >= MAX_SAME_TEXT_OVERLAP }) kept += box }
-    return kept
+    texts.sortedByDescending { it.first }.forEach { (_, box) ->
+        if (kept.none { it.overlapShare(box) >= MAX_SAME_TEXT_OVERLAP }) kept += box
+    }
+    return withOutlines(kept, found(OGKALU_BUBBLE, MIN_OUTLINE_SCORE).map { it.second })
 }
 
 /**
  * Finds text with [main], then adds what [extra] finds that isn't mostly inside one of its boxes. A box of [extra]
- * around more of a bubble than [main]'s is added too, and [outermostBoxes] then keeps it whole.
+ * around more of a bubble than [main]'s is added too, and [outermostBoxes] then keeps it whole. Boxes of [main] take
+ * the outlines of bubbles that either found.
  */
 class JoinedTextFinder(private val main: TextFinder, private val extra: TextFinder) : TextFinder {
     override fun detect(page: Bitmap): List<TextBox> {
         val mainBoxes = main.detect(page)
-        val extraBoxes = extra.detect(page).filter { box ->
+        val extraFound = extra.detect(page)
+        val extraBoxes = extraFound.filter { box ->
             mainBoxes.none { box.shareInside(it) >= MIN_SHARE_INSIDE_MAIN }
         }
-        return mainBoxes + extraBoxes
+        val outlines = (mainBoxes + extraFound).mapNotNull { it.outline }
+        return withOutlines(mainBoxes, outlines) + extraBoxes
     }
 }
 
+private const val OGKALU_BUBBLE = 0L
 private const val OGKALU_TEXT_IN_BUBBLE = 1L
 private const val OGKALU_TEXT_OUTSIDE_BUBBLE = 2L
 private const val MIN_TEXT_IN_BUBBLE_SCORE = 0.3f

@@ -21,6 +21,7 @@ class OgkaluDetectorTest {
         val found = ogkaluTextBoxes(labels, boxes, scores)
 
         assertEquals(listOf(listOf(281f, 88f, 416f, 277f)), found.map { listOf(it.left, it.top, it.right, it.bottom) })
+        assertEquals(listOf(0f, 0f, 500f, 500f), found[0].outline?.let { listOf(it.left, it.top, it.right, it.bottom) })
     }
 
     @Test

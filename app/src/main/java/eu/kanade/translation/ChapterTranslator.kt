@@ -70,6 +70,7 @@ import eu.kanade.translation.recognizer.correctionOf
 import eu.kanade.translation.recognizer.fixLetteringMistakes
 import eu.kanade.translation.recognizer.grownIntoBubble
 import eu.kanade.translation.recognizer.inBubble
+import eu.kanade.translation.recognizer.inOutline
 import eu.kanade.translation.recognizer.inReadingOrder
 import eu.kanade.translation.recognizer.isCjk
 import eu.kanade.translation.recognizer.isCorrectionOf
@@ -820,7 +821,9 @@ class ChapterTranslator(
                 val found = page.blocks
                 page.blocks = found
                     .map {
-                        it.inBubble(bitmap.width, bitmap.height, found, pixels, words) ?: it.grownIntoBubble(bitmap)
+                        val inBubble =
+                            it.inBubble(bitmap.width, bitmap.height, found, pixels, words) ?: it.grownIntoBubble(bitmap)
+                        textBoxes?.let { boxes -> inBubble.inOutline(boxes) } ?: inBubble
                     }
                     .inReadingOrder(translation.isRightToLeft())
                     .withOverlapsJoined()

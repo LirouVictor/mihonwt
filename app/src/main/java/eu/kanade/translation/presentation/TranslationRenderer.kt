@@ -103,13 +103,15 @@ class TranslationRenderer(
                     block.bubbleBounds()?.let { bounds -> painted.any { RectF.intersects(it, bounds) } } == true
             }
         }
+        .map { it.inClearOutline() }
         .let { blocks -> blocks.map { layOut(it, blocks) } }
 
     // Kept apart from the blocks, as decoding the page's art can fail where laying out text can't
     private val backdrops: Map<Block, ArtBackdrop> = art?.let { pageArt ->
         val overArt = blocks.filter { it.bubble.isEmpty() && it.background != null }
         try {
-            artBackdrops(pageArt, imageWidth, overArt.map { it.coveredArea() }, overArt.map { it.letterSize })
+            val areas = overArt.map { it.outline ?: it.coveredArea() }
+            artBackdrops(pageArt, imageWidth, areas, overArt.map { it.letterSize })
                 .mapKeys { (index, _) -> overArt[index] }
         } catch (e: ImageDecoder.DecodeException) {
             logcat(LogPriority.ERROR, e)
@@ -122,6 +124,23 @@ class TranslationRenderer(
     private fun TranslationBlock.isUntranslated(): Boolean {
         fun String.letters() = filter(Char::isLetterOrDigit).lowercase()
         return translation.letters() == text.letters()
+    }
+
+    /**
+     * The inside of this block's [TranslationBlock.outline], short of its stroke and rounded corners, when it holds no
+     * painted bubble: a clear bubble showing the art, or one whose outline let its fill run out.
+     */
+    private fun TranslationBlock.clearOutline(): RectF? {
+        val area = outline?.takeIf { bubble.isEmpty() && abs(angle) < MAX_UPRIGHT_ANGLE } ?: return null
+        val inset = min(area.width, area.height) * OUTLINE_INSET_SHARE
+        return RectF(area.x + inset, area.y + inset, area.x + area.width - inset, area.y + area.height - inset)
+    }
+
+    /** This block grown over its [clearOutline], for its translation to take the whole bubble. */
+    private fun TranslationBlock.inClearOutline(): TranslationBlock {
+        val inside = clearOutline() ?: return this
+        inside.union(x, y, x + width, y + height)
+        return copy(x = inside.left, y = inside.top, width = inside.width(), height = inside.height())
     }
 
     private fun TranslationBlock.bubbleBounds(): RectF? = bubble.takeIf { it.isNotEmpty() }?.let { areas ->
@@ -277,6 +296,7 @@ class TranslationRenderer(
                         cornerRadius = symHeight / 4,
                         letterSize = symHeight,
                         background = block.background,
+                        outline = block.clearOutline(),
                         translation = translation,
                         text = shaped.text,
                     )
@@ -294,6 +314,7 @@ class TranslationRenderer(
             cornerRadius = symHeight / 4,
             letterSize = symHeight,
             background = block.background,
+            outline = block.clearOutline(),
             translation = translation,
             text = text,
         )
@@ -599,6 +620,8 @@ class TranslationRenderer(
          * translation, which is then outlined to stand out from it.
          */
         val background: Int?,
+        /** Where the art is blurred behind its text, inside a bubble's outline that holds no painted bubble. */
+        val outline: RectF?,
         val translation: String,
         val text: StaticLayout,
     ) {
@@ -626,6 +649,10 @@ class TranslationRenderer(
             drawPath(bubbleShape, bubblePaint)
             val backdrop = backdrops[this@Block]
             if (backdrop != null) {
+                outline?.let { inside ->
+                    val radius = min(inside.width(), inside.height()) * OUTLINE_CORNER_SHARE
+                    clipPath(Path().apply { addRoundRect(inside, radius, radius, Path.Direction.CW) })
+                }
                 drawBitmap(backdrop.bitmap, null, backdrop.bounds, backdropPaint)
             } else if (bubble.isEmpty()) {
                 translate(centerX, centerY)
@@ -707,6 +734,10 @@ class TranslationRenderer(
         /** Share of a bubble's width and height that tilted text's box may span, as its corners near a round outline. */
         const val TILTED_BUBBLE_SHARE = 0.85f
         const val MAX_MARGIN_SHARE = 0.1f
+
+        /** How far in from a detector's box around a bubble its outline's stroke and corners end, over its size. */
+        const val OUTLINE_INSET_SHARE = 0.06f
+        const val OUTLINE_CORNER_SHARE = 0.3f
 
         /** Height to width ratio from which a box holding a single word may be lettered a letter per line. */
         const val MIN_STACKED_RATIO = 2f
