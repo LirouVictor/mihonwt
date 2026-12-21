@@ -58,6 +58,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Use Material3 ModalBottomSheet instead of a vendored one for phones in AdaptiveSheet ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Improved
+- Translated text over the art outside speech bubbles now sits on a blurred, lightened or darkened copy of the art instead of a flat box, so the drawing stays visible and the original lettering disappears.
 - Text review before translation now also works for raw Japanese manga, fixing misread characters and numbers the reader cut short.
 - Raw Japanese manga keep their numbers whole, as 100 or 24, even without text review: a small extra reader, downloaded once, reads them again.
 - When an AI service skips some lines, only those are asked for again, so the lines it already translated keep their translation.

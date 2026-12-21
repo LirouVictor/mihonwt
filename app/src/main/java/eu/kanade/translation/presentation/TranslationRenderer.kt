@@ -15,12 +15,15 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.withSave
+import ca.mpreg.imagedecoder.ImageDecoder
 import eu.kanade.tachiyomi.R
 import eu.kanade.translation.model.PageTranslation
 import eu.kanade.translation.model.TranslationBlock
 import eu.kanade.translation.model.isInCapitals
 import eu.kanade.translation.model.joinLines
 import eu.kanade.translation.model.untilted
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.translation.TranslationFont
 import java.util.Locale
 import kotlin.math.abs
@@ -32,7 +35,7 @@ import kotlin.math.sin
 
 /**
  * Draws the translation of a page over its image: each speech bubble painted white, or a white box over blocks found
- * outside one, and the translated text in the largest size that fits. Lays the text out once, in the coordinates of
+ * outside one, or the art blurred behind them when it is given as [art], and the translated text in the largest size that fits. Lays the text out once, in the coordinates of
  * [translation]'s image, so drawing it at any zoom only scales the canvas. With [onTap], the page keeps its original
  * lettering with each translated block only tinted, and [translationAt] gives the translation of a tapped bubble to
  * show apart.
@@ -43,6 +46,7 @@ class TranslationRenderer(
     font: TranslationFont,
     var onTap: Boolean = false,
     shortHyphenation: Boolean = false,
+    art: PageArt? = null,
 ) {
 
     /** Fewest letters left on each side of a hyphen the layout adds inside a word. */
@@ -100,6 +104,20 @@ class TranslationRenderer(
             }
         }
         .let { blocks -> blocks.map { layOut(it, blocks) } }
+
+    // Kept apart from the blocks, as decoding the page's art can fail where laying out text can't
+    private val backdrops: Map<Block, ArtBackdrop> = art?.let { pageArt ->
+        val overArt = blocks.filter { it.bubble.isEmpty() && it.background != null }
+        try {
+            artBackdrops(pageArt, imageWidth, overArt.map { it.coveredArea() }, overArt.map { it.letterSize })
+                .mapKeys { (index, _) -> overArt[index] }
+        } catch (e: ImageDecoder.DecodeException) {
+            logcat(LogPriority.ERROR, e)
+            emptyMap()
+        }
+    }.orEmpty()
+
+    private val backdropPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
     private fun TranslationBlock.isUntranslated(): Boolean {
         fun String.letters() = filter(Char::isLetterOrDigit).lowercase()
@@ -257,6 +275,7 @@ class TranslationRenderer(
                         },
                         bubble = bubble,
                         cornerRadius = symHeight / 4,
+                        letterSize = symHeight,
                         background = block.background,
                         translation = translation,
                         text = shaped.text,
@@ -273,6 +292,7 @@ class TranslationRenderer(
             box = box.apply { offset(-centerX(), -centerY()) },
             bubble = bubble,
             cornerRadius = symHeight / 4,
+            letterSize = symHeight,
             background = block.background,
             translation = translation,
             text = text,
@@ -573,6 +593,7 @@ class TranslationRenderer(
         val box: RectF,
         val bubble: List<RectF>,
         val cornerRadius: Float,
+        val letterSize: Float,
         /**
          * The art's color under text outside a white bubble, or of the toned bubble around it, painted under its
          * translation, which is then outlined to stand out from it.
@@ -590,10 +611,23 @@ class TranslationRenderer(
 
         fun bubbleContains(x: Float, y: Float): Boolean = bubble.any { it.contains(x, y) }
 
+        /** The image's area under the box, turned as it is, with room around it. */
+        fun coveredArea(): RectF {
+            val radians = Math.toRadians(angle.toDouble())
+            val cos = abs(cos(radians)).toFloat()
+            val sin = abs(sin(radians)).toFloat()
+            val halfWidth = (box.width() * cos + box.height() * sin) / 2 + cornerRadius
+            val halfHeight = (box.width() * sin + box.height() * cos) / 2 + cornerRadius
+            return RectF(centerX - halfWidth, centerY - halfHeight, centerX + halfWidth, centerY + halfHeight)
+        }
+
         fun drawBackground(canvas: Canvas) = canvas.withSave {
             bubblePaint.color = background ?: Color.WHITE
             drawPath(bubbleShape, bubblePaint)
-            if (bubble.isEmpty()) {
+            val backdrop = backdrops[this@Block]
+            if (backdrop != null) {
+                drawBitmap(backdrop.bitmap, null, backdrop.bounds, backdropPaint)
+            } else if (bubble.isEmpty()) {
                 translate(centerX, centerY)
                 rotate(angle)
                 boxPaint.color = background ?: Color.WHITE
@@ -616,8 +650,8 @@ class TranslationRenderer(
                 return@withSave
             }
             // In a toned bubble, white letters outlined in black, as such bubbles are lettered: a white outline
-            // around black letters read as a box on the grey
-            val isToned = bubble.isNotEmpty()
+            // around black letters read as a box on the grey. Dark art blurred behind the text takes them too
+            val isToned = bubble.isNotEmpty() || backdrops[this@Block]?.isDark == true
             val paint = text.paint
             paint.style = Paint.Style.STROKE
             paint.strokeJoin = Paint.Join.ROUND

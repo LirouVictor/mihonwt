@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
 import eu.kanade.tachiyomi.ui.reader.viewer.processStripImage
 import eu.kanade.tachiyomi.ui.reader.viewer.processStripTranslation
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.translation.presentation.PageArt
 import eu.kanade.translation.presentation.TranslationRenderer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -213,6 +214,7 @@ class WebtoonPageHolder(
                         context.appGraph.translationPreferences.font.get(),
                         context.appGraph.translationPreferences.tapToReveal.get(),
                         context.appGraph.translationPreferences.shortHyphenation.get(),
+                        PageArt(source, crop = null),
                     )
                 }
             }
