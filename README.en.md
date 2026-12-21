@@ -11,18 +11,31 @@
 
 </div>
 
-**[Official website](https://lirouvictor.github.io/mihonwt/)** · [Português (Brasil)](README.md) · [Translation guide (PT-BR)](docs/TRADUCAO.md) · [Documentation (PT-BR)](docs/INDEX.md)
+**[Official website](https://lirouvictor.github.io/mihonwt/?lang=en)** · [Português (Brasil)](README.md) · [Translation guide (PT-BR)](docs/TRADUCAO.md) · [Documentation (PT-BR)](docs/INDEX.md)
 
-MihonWT is an unofficial personal fork of [Mihon](https://github.com/mihonapp/mihon) that reads the text in English
-manga, webtoons and comics, and in Japanese raws, and draws a translation over each speech bubble, right in the reader.
-Chapters can be translated into Brazilian Portuguese, Spanish (Latin America or Spain), French, Italian, German or
-English. This fork is independent of the Mihon project. Please report MihonWT issues in this repository.
+**MihonWT** is a manga reader for Android that translates the text **right inside the speech bubbles**. It reads
+**English** comics, manga and webtoons and **Japanese raws**, and writes the translation in English, Brazilian
+Portuguese, Spanish (Latin America or Spain), French, Italian or German. Prefer the artwork untouched? Tap a line to
+see just its translation.
 
-<p align="center">
-  <img src="./.github/assets/before-after.jpg" alt="The same panels in English and translated into Brazilian Portuguese" width="800"/>
-  <br/>
-  <sub>Original lettering (left) and the translation MihonWT drew over it (right)</sub>
-</p>
+It works without an account, with the offline translator on your phone, or with DeepL, Gemini and other services.
+MihonWT is an unofficial fork of [Mihon](https://github.com/mihonapp/mihon), independent of the Mihon project. Please
+report MihonWT issues in this repository.
+
+### Examples
+
+Real screenshots from the app, with the original page on the left.
+
+| Japanese raw | English | Portuguese |
+| :---: | :---: | :---: |
+| <img src="./.github/assets/samples/jjk-ja.jpg" alt="A Jujutsu Kaisen page with Japanese bubbles" width="260"/> | <img src="./.github/assets/samples/jjk-en.jpg" alt="The same page translated into English" width="260"/> | <img src="./.github/assets/samples/jjk-pt.jpg" alt="The same page translated into Portuguese" width="260"/> |
+
+| English original | Spanish | Portuguese |
+| :---: | :---: | :---: |
+| <img src="./.github/assets/samples/dandadan-en.jpg" alt="A Dandadan page with English bubbles" width="260"/> | <img src="./.github/assets/samples/dandadan-es.jpg" alt="The same page translated into Spanish" width="260"/> | <img src="./.github/assets/samples/dandadan-pt.jpg" alt="The same page translated into Portuguese" width="260"/> |
+
+<sub>Dandadan © Yukinobu Tatsu, Jujutsu Kaisen © Gege Akutami, Shueisha. Excerpts shown only to demonstrate the
+translation. Drag to compare them on the [website](https://lirouvictor.github.io/mihonwt/?lang=en).</sub>
 
 ## Download
 
