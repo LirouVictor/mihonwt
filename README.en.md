@@ -4,7 +4,7 @@
 
 # MihonWT
 
-### Mihon with speech bubble translation
+### Read manga and comics in your language, right in the bubbles
 
 [![Latest release](https://img.shields.io/github/v/release/LirouVictor/mihonwt?labelColor=27303D&color=043b69)](https://github.com/LirouVictor/mihonwt/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/github/license/LirouVictor/mihonwt?labelColor=27303D&color=0877d2)](/LICENSE)
@@ -13,10 +13,10 @@
 
 **[Official website](https://lirouvictor.github.io/mihonwt/)** · [Português (Brasil)](README.md) · [Translation guide (PT-BR)](docs/TRADUCAO.md) · [Documentation (PT-BR)](docs/INDEX.md)
 
-MihonWT is an unofficial personal fork of [Mihon](https://github.com/mihonapp/mihon) that reads the English text in
-manga, webtoon and comic pages and draws a translation over each speech bubble, right in the reader. Chapters can be
-translated into Brazilian Portuguese, Spanish (Latin America or Spain), French, Italian or German. This fork is
-independent of the Mihon project. Please report MihonWT issues in this repository.
+MihonWT is an unofficial personal fork of [Mihon](https://github.com/mihonapp/mihon) that reads the text in English
+manga, webtoons and comics, and in Japanese raws, and draws a translation over each speech bubble, right in the reader.
+Chapters can be translated into Brazilian Portuguese, Spanish (Latin America or Spain), French, Italian, German or
+English. This fork is independent of the Mihon project. Please report MihonWT issues in this repository.
 
 <p align="center">
   <img src="./.github/assets/before-after.jpg" alt="The same panels in English and translated into Brazilian Portuguese" width="800"/>
@@ -36,11 +36,12 @@ requires Android 8.0 or higher.
 
 ### Translate your first chapter
 
-For Brazilian Portuguese, open **Settings › Translation › Quick setup** and tap **Apply offline settings**
-or **Apply Gemini settings**. Both select ML Kit and the local detector, disable separate review and turn off
-both automatic translation options. Gemini still needs your key and a compatible model.
+Open **Settings › Translation › Quick setup** and tap one of **English manga, offline**, **English manga, Gemini**,
+**Japanese raws, offline** or **Japanese raws, Gemini**. They translate into the app's language; pick another under
+**Translation language**. All of them turn off both automatic translation options. The Japanese ones select the
+charspot reader, which downloads about 55 MB on first use. Gemini still needs your key and a compatible model.
 
-For manual setup or another language, follow these steps.
+For manual setup, follow these steps.
 
 1. Open **Settings › Translation**. Pick **Translation language** and leave **ML Kit** and **Detector on this
    device** selected for your first try.
@@ -48,7 +49,7 @@ For manual setup or another language, follow these steps.
    leave text correction off and connect to Wi-Fi for the first language download. For Gemini, follow the
    key setup below.
 3. To control usage, turn off **Translate the next chapter while reading** (the next chapter can start halfway through the current one)
-   and leave translation on download off. Try one short English chapter from an online source.
+   and leave translation on download off. Try one short chapter from an online source.
 4. Tap the translation icon beside the chapter or in the reader’s bottom bar. Open the chapter menu for progress,
    errors and timings. Changing the language or OCR does not update saved chapters. Translating again replaces
    the previous result.
@@ -77,16 +78,21 @@ configured language model. Download pages and models beforehand and disconnect i
 
 ### Improve recognition
 
-* **Wrong words** — Try the bundled PP-OCRv6 with the local detector. For manga lettering, ML Kit + Baberu
-  rereads detected bubbles after a first download of about 158 MB. It requires the local detector.
+* **Wrong words** — Try PP-OCRv6 (about 31 MB on first use) with the local detector. For manga lettering,
+  ML Kit + Baberu rereads detected bubbles after a first download of about 158 MB. It requires the local detector.
+* **Japanese raws** — Choose **charspot (Japanese)** under **Who reads the text**. It reads each bubble whole, in
+  reading order and without furigana. On a test chapter, a larger Gemini model (flash rather than flash-lite)
+  translated Japanese much better.
+* **Phone storage** — **Settings › Translation** lists the downloaded models with their sizes and lets you delete them.
 * **Missing captions** — Compare the local detector with OCR only, which may include sound effects. Gemini
   can also find bubbles when it translates. Check placement against the original.
 * **Good text, poor fit** — Try tap mode to see the translation without covering the artwork.
 
 ### Features
 
+* Translate English chapters or Japanese raws.
 * Choose the language to translate into: Brazilian Portuguese, Latin American Spanish, Spanish from Spain, French,
-  Italian or German. Every service supports all of them.
+  Italian, German or English. Every service supports all of them.
 * Translate a chapter directly from the chapter list or the reader. The reader's translation button can start a
   translation, show translated pages or return to the original lettering.
 * Translate chapters automatically after they download, with a queue and progress notifications.
@@ -112,8 +118,8 @@ as you advance. The filter uses the chapter list already fetched from the source
 
 ### Current limits
 
-* Source text must be English.
-* Vertical lettering and stylized text can be harder to recognize.
+* Source text must be English or Japanese.
+* Stylized text and numbers set sideways in vertical Japanese text can be harder to recognize.
 * Local chapters can't be translated yet.
 
 ## Building
@@ -135,6 +141,9 @@ MihonWT builds like Mihon: `./gradlew assembleRelease` with JDK 21 and the Andro
 * [SCOWL](http://wordlist.aspell.net/) word lists, used to fix OCR mistakes.
 * [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) and [RapidOCR](https://github.com/RapidAI/RapidOCR) for PP-OCRv6 recognition.
 * [Baberu OCR](https://huggingface.co/genshiai-daichi/baberu-ocr) for rereading manga lettering.
+* [manga-ocr-charspot](https://huggingface.co/muscgab/manga-ocr-charspot-small) by muscgab for reading Japanese
+  bubbles (code Apache-2.0; weights CC BY-NC-SA 4.0, non-commercial use only), with ogkalu's detector downloaded to
+  find Japanese captions.
 * [ML Kit](https://developers.google.com/ml-kit) text recognition and translation.
 
 Their licences are in the app under **More › About › Open source licenses**.
