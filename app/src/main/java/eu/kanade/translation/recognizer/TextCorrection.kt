@@ -97,6 +97,8 @@ private fun String.lettersAndDigits() = uppercase().filter(Char::isLetterOrDigit
 private fun String.scripts(): Set<Character.UnicodeScript> = codePoints().toArray()
     .map(Character.UnicodeScript::of)
     .filterNot { it == Character.UnicodeScript.COMMON || it == Character.UnicodeScript.INHERITED }
+    // Japanese writes a word in kanji or kana alike, so a fix may change which
+    .map { if (it in JAPANESE_SCRIPTS) Character.UnicodeScript.HAN else it }
     .toSet()
 
 private fun editDistance(a: String, b: String): Int {
@@ -114,6 +116,12 @@ private fun editDistance(a: String, b: String): Int {
 }
 
 private const val MAX_CHANGED = 0.5f
+
+private val JAPANESE_SCRIPTS = setOf(
+    Character.UnicodeScript.HAN,
+    Character.UnicodeScript.HIRAGANA,
+    Character.UnicodeScript.KATAKANA,
+)
 
 private val DIGIT_LOOKALIKES = mapOf(
     '0' to 'O',

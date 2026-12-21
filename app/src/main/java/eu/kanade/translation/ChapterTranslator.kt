@@ -341,13 +341,9 @@ class ChapterTranslator(
                 provider.getTranslationFileName(translation.chapter.name, translation.chapter.scanlator)
             val seenWords = provider.getSeenWords(mangaDir).toMutableMap()
             val readWords = ConcurrentHashMap.newKeySet<String>()
-            // A translator that reads the pages fixes OCR's mistakes itself, and reviewers only fix English
-            val correctors = if (
-                !translator.readsImages &&
-                source == SourceLanguage.ENGLISH &&
-                translationPreferences.correctText.get()
-            ) {
-                reviewers()
+            // A translator that reads the pages fixes OCR's mistakes itself
+            val correctors = if (!translator.readsImages && translationPreferences.correctText.get()) {
+                reviewers(source)
             } else {
                 emptyList()
             }
@@ -663,21 +659,19 @@ class ChapterTranslator(
     }
 
     /**
-     * Returns the models that review OCR's English text, each tried when the one before is overloaded or out of
-     * quota. For Gemini, the chosen one, then [REVIEW_FALLBACK_MODEL], which answered in seconds while larger models
+     * Returns the models that review the text OCR read in [source], each tried when the one before is overloaded or
+     * out of quota. For Gemini, the chosen one, then [REVIEW_FALLBACK_MODEL], which answered in seconds while larger models
      * were overloaded; a failed review only leaves OCR's text, so the last one waits less on an overloaded server than
      * translation does. For Groq, its chosen model.
      */
-    private fun reviewers(): List<LanguageModelTranslator> {
+    private fun reviewers(source: SourceLanguage): List<LanguageModelTranslator> {
         val service = reviewService()
         val apiKey = ApiKeyCipher.decrypt(translationPreferences.apiKey(service).get())
         val model = translationPreferences.model(service).get()
         val language = translationPreferences.targetLanguage.get()
         if (apiKey.isBlank() || model.isBlank()) return emptyList()
         if (service == TranslationService.GROQ) {
-            return listOf(
-                OpenAiCompatibleTranslator(service.baseUrl!!, apiKey, model, language, SourceLanguage.ENGLISH),
-            )
+            return listOf(OpenAiCompatibleTranslator(service.baseUrl!!, apiKey, model, language, source))
         }
         val models = listOf(model, REVIEW_FALLBACK_MODEL).distinct()
         return models.mapIndexed { i, it ->
@@ -685,7 +679,7 @@ class ChapterTranslator(
                 apiKey,
                 it,
                 language,
-                SourceLanguage.ENGLISH,
+                source,
                 if (i == models.lastIndex) REVIEW_RETRY_DELAYS else emptyList(),
             )
         }
