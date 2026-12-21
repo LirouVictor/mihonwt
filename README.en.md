@@ -39,7 +39,7 @@ requires Android 8.0 or higher.
 Open **Settings › Translation › Quick setup** and tap one of **English manga, offline**, **English manga, Gemini**,
 **Japanese raws, offline** or **Japanese raws, Gemini**. They translate into the app's language; pick another under
 **Translation language**. All of them turn off both automatic translation options. The Japanese ones select the
-charspot reader, which downloads about 55 MB on first use. Gemini still needs your key and a compatible model.
+charspot reader, which downloads about 78 MB on first use. Gemini still needs your key and a compatible model.
 
 For manual setup, follow these steps.
 
@@ -143,7 +143,8 @@ MihonWT builds like Mihon: `./gradlew assembleRelease` with JDK 21 and the Andro
 * [Baberu OCR](https://huggingface.co/genshiai-daichi/baberu-ocr) for rereading manga lettering.
 * [manga-ocr-charspot](https://huggingface.co/muscgab/manga-ocr-charspot-small) by muscgab for reading Japanese
   bubbles (code Apache-2.0; weights CC BY-NC-SA 4.0, non-commercial use only), with ogkalu's detector downloaded to
-  find Japanese captions.
+  find Japanese captions and [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) by Kellenok to read
+  their numbers again.
 * [ML Kit](https://developers.google.com/ml-kit) text recognition and translation.
 
 Their licences are in the app under **More › About › Open source licenses**.

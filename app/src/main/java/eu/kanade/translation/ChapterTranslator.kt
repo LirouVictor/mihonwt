@@ -50,6 +50,7 @@ import eu.kanade.translation.recognizer.Letter
 import eu.kanade.translation.recognizer.LightPixels
 import eu.kanade.translation.recognizer.OcrSpelling
 import eu.kanade.translation.recognizer.OgkaluDetector
+import eu.kanade.translation.recognizer.PaddleModels
 import eu.kanade.translation.recognizer.PaddleOcr
 import eu.kanade.translation.recognizer.TextBox
 import eu.kanade.translation.recognizer.TextFinder
@@ -77,10 +78,12 @@ import eu.kanade.translation.recognizer.lightPixels
 import eu.kanade.translation.recognizer.median
 import eu.kanade.translation.recognizer.outermostBoxes
 import eu.kanade.translation.recognizer.paintedToEdge
+import eu.kanade.translation.recognizer.readingOrderText
 import eu.kanade.translation.recognizer.splitTranslation
 import eu.kanade.translation.recognizer.stackedLetters
 import eu.kanade.translation.recognizer.stackedWordBreakBefore
 import eu.kanade.translation.recognizer.withBackground
+import eu.kanade.translation.recognizer.withDigitsFrom
 import eu.kanade.translation.recognizer.withOverlapsJoined
 import eu.kanade.translation.recognizer.withToneBubble
 import eu.kanade.translation.recognizer.withoutStrayMarks
@@ -378,6 +381,8 @@ class ChapterTranslator(
                         if (charspot != null) models.markCharspotUsed()
                         val ogkalu = charspot?.let { ogkaluDetector() }
                         if (ogkalu != null) models.markOgkaluUsed()
+                        val digitReader = charspot?.let { mangaDigitReader() }
+                        if (digitReader != null) models.markMangaDigitsUsed()
                         // charspot reads only what the detectors find, and ogkalu finds captions over the art that
                         // the app's detector misses on Japanese pages
                         val finder = if (detector != null && ogkalu != null) {
@@ -420,6 +425,7 @@ class ChapterTranslator(
                             ocr,
                             baberu,
                             charspot,
+                            digitReader,
                             fixText,
                             times,
                             joinsSeams = !findsText,
@@ -731,6 +737,7 @@ class ChapterTranslator(
         paddleOcr: PaddleOcr?,
         baberu: BaberuOcr?,
         charspot: CharspotOcr?,
+        digitReader: PaddleOcr?,
         fixText: (String) -> String,
         times: Times,
         joinsSeams: Boolean,
@@ -777,7 +784,7 @@ class ChapterTranslator(
                 var words = if (charspot != null) {
                     val charspotStart = TimeSource.Monotonic.markNow()
                     outermostBoxes(textBoxes.orEmpty())
-                        .mapIndexedNotNull { line, box -> readBox(bitmap, box, charspot, line) }
+                        .mapIndexedNotNull { line, box -> readBox(bitmap, box, charspot, digitReader, line, times) }
                         .also { times.ocr.addAndGet(charspotStart.elapsedNow().inWholeMilliseconds) }
                 } else {
                     val stackedStart = TimeSource.Monotonic.markNow()
@@ -1125,6 +1132,8 @@ class ChapterTranslator(
 
     private var ogkalu: OgkaluDetector? = null
 
+    private var mangaDigitReader: PaddleOcr? = null
+
     private val spelling by lazy { OcrSpelling.load(context) }
 
     private fun isGlossaryTerm(term: String) = isGlossaryTerm(term, spelling::isWord)
@@ -1195,6 +1204,30 @@ class ChapterTranslator(
             logcat(LogPriority.ERROR, e)
             val message = context.stringResource(
                 WTMR.strings.translation_charspot_unavailable,
+                e.message ?: e.toString(),
+            )
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+            null
+        }
+    }
+
+    /**
+     * Returns PP-OCRv6_manga to read numbers again on Japanese pages, loading it the first time, which downloads its
+     * models. When it can't be loaded, says why and returns null, so charspot's numbers stay as read.
+     */
+    private suspend fun mangaDigitReader(): PaddleOcr? {
+        mangaDigitReader?.let { return it }
+        if (!PaddleOcr.isDownloaded(context, PaddleModels.MANGA)) {
+            val message = context.stringResource(WTMR.strings.translation_manga_digits_downloading)
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+        }
+        return try {
+            PaddleOcr.load(context, PaddleModels.MANGA).also { mangaDigitReader = it }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.ERROR, e)
+            val message = context.stringResource(
+                WTMR.strings.translation_manga_digits_unavailable,
                 e.message ?: e.toString(),
             )
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
@@ -1464,12 +1497,30 @@ class ChapterTranslator(
         }
     }
 
-    /** Returns the word [charspot] reads in [box], on line [line], or null when it reads nothing there. */
-    private fun readBox(page: Bitmap, box: TextBox, charspot: CharspotOcr, line: Int): Word? {
+    /**
+     * Returns the word [charspot] reads in [box], on line [line], or null when it reads nothing there. A number in it is
+     * read again by [digitReader], whose digits it takes where charspot lost some.
+     */
+    private fun readBox(
+        page: Bitmap,
+        box: TextBox,
+        charspot: CharspotOcr,
+        digitReader: PaddleOcr?,
+        line: Int,
+        times: Times,
+    ): Word? {
         val reading = readAround(page, box) { charspot.read(it) }
         if (reading.text.isBlank()) return null
+        val text = if (digitReader != null && reading.text.any { it in '0'..'9' }) {
+            val rereadStart = TimeSource.Monotonic.markNow()
+            val other = readAround(page, box) { readingOrderText(digitReader.read(it)) }
+            times.reread.addAndGet(rereadStart.elapsedNow().inWholeMilliseconds)
+            withDigitsFrom(reading.text, other)
+        } else {
+            reading.text
+        }
         return Word(
-            text = reading.text,
+            text = text,
             x = box.left,
             y = box.top,
             width = box.right - box.left,

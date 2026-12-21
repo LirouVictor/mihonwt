@@ -12,6 +12,7 @@ import eu.kanade.translation.TranslationNotifier
 import eu.kanade.translation.recognizer.BaberuOcr
 import eu.kanade.translation.recognizer.CharspotOcr
 import eu.kanade.translation.recognizer.OgkaluDetector
+import eu.kanade.translation.recognizer.PaddleModels
 import eu.kanade.translation.recognizer.PaddleOcr
 import eu.kanade.translation.translator.OfflineTranslator
 import eu.kanade.translation.translator.SourceLanguage
@@ -40,7 +41,8 @@ data class DownloadedModel(
 )
 
 /**
- * The models the app downloads, PP-OCRv6, Baberu, manga-ocr-charspot, ogkalu's detector and ML Kit's offline languages, with when each
+ * The models the app downloads, PP-OCRv6 and its manga version, Baberu, manga-ocr-charspot, ogkalu's detector and ML
+ * Kit's offline languages, with when each
  * was last used, so those left unused can be deleted. The bubble detector comes with the app and can't be.
  */
 @Inject
@@ -52,7 +54,7 @@ class TranslationModels(
 ) {
 
     suspend fun downloaded(): List<DownloadedModel> = withContext(Dispatchers.IO) {
-        listOfNotNull(paddle(), baberu(), charspot(), ogkalu()) + offlineLanguages()
+        listOfNotNull(paddle(), baberu(), charspot(), mangaDigits(), ogkalu()) + offlineLanguages()
     }
 
     fun markPaddleUsed() = markUsed(PP_OCR)
@@ -62,6 +64,8 @@ class TranslationModels(
     fun markCharspotUsed() = markUsed(CHARSPOT)
 
     fun markOgkaluUsed() = markUsed(OGKALU)
+
+    fun markMangaDigitsUsed() = markUsed(MANGA_DIGITS)
 
     fun markOfflineUsed(language: TargetLanguage) = markUsed(OFFLINE_PREFIX + OfflineTranslator.mlKitLanguage(language))
 
@@ -73,6 +77,7 @@ class TranslationModels(
             key == BABERU -> BaberuOcr.delete(context)
             key == CHARSPOT -> CharspotOcr.delete(context)
             key == OGKALU -> OgkaluDetector.delete(context)
+            key == MANGA_DIGITS -> PaddleOcr.delete(context, PaddleModels.MANGA)
             else -> {
                 val model = TranslateRemoteModel.Builder(key.removePrefix(OFFLINE_PREFIX)).build()
                 Tasks.await(RemoteModelManager.getInstance().deleteDownloadedModel(model))
@@ -142,6 +147,19 @@ class TranslationModels(
         )
     }
 
+    private fun mangaDigits(): DownloadedModel? {
+        val bytes = PaddleOcr.downloadedBytes(context, PaddleModels.MANGA)
+        if (bytes == 0L) return null
+        return DownloadedModel(
+            key = MANGA_DIGITS,
+            name = context.stringResource(WTMR.strings.translation_model_manga_digits),
+            bytes = bytes,
+            bytesEstimated = false,
+            inUse = preferences.ocrEngine.get() == OcrEngine.CHARSPOT,
+            lastUsed = lastUsed(MANGA_DIGITS),
+        )
+    }
+
     private fun ogkalu(): DownloadedModel? {
         val bytes = OgkaluDetector.downloadedBytes(context)
         if (bytes == 0L) return null
@@ -192,6 +210,7 @@ class TranslationModels(
         private const val BABERU = "baberu"
         private const val CHARSPOT = "charspot"
         private const val OGKALU = "ogkalu"
+        private const val MANGA_DIGITS = "pp_ocr_manga"
         private const val OFFLINE_PREFIX = "mlkit_translate_"
 
         // Google gives this size for each of ML Kit's language models
