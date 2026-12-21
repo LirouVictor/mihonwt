@@ -23,14 +23,14 @@ for (const button of document.querySelectorAll('[data-split]')) {
 
 const guides = {
   local: [
-    ['Toque em “Aplicar configuração offline”. Se o atalho não aparecer, selecione “Neste aparelho (offline)”.',
-     'Tap “Apply offline settings”. If the shortcut is missing, select “On this device (offline)”.'],
+    ['Toque em “Mangá em inglês, offline” ou “Raw em japonês, offline”. Se o atalho não aparecer, selecione “Neste aparelho (offline)”.',
+     'Tap “English manga, offline” or “Japanese raws, offline”. If the shortcut is missing, select “On this device (offline)”.'],
     ['Use ML Kit e o detector no aparelho. Desligue a revisão e conecte-se ao Wi-Fi para baixar o idioma.',
      'Use ML Kit and the on-device detector. Turn off review and connect to Wi-Fi for the first language download.']
   ],
   gemini: [
-    ['Aplique a configuração com Gemini ou selecione Gemini como tradutor. Confira os preços e crie uma chave no ',
-     'Apply Gemini settings or choose Gemini as your translator. Check pricing and create a key in ',
+    ['Toque em “Mangá em inglês, Gemini” ou “Raw em japonês, Gemini”, ou selecione Gemini como tradutor. Confira os preços e crie uma chave no ',
+     'Tap “English manga, Gemini” or “Japanese raws, Gemini”, or choose Gemini as your translator. Check pricing and create a key in ',
      'Google AI Studio', 'https://aistudio.google.com/apikey'],
     ['Cole a chave em “Chave da API” no app. Escolha um modelo que aceite imagens. O Gemini recebe as páginas.',
      'Paste the key into “API key” in the app. Choose a model that accepts images. Gemini receives the pages.']
@@ -42,8 +42,8 @@ const guides = {
      'Paste the key in the app. Choose a chat model if asked. Leave review off for the first test.']
   ]
 }
-const lastStep = ['Confira o idioma de destino. Abra um capítulo em inglês de uma fonte online e toque no ícone de tradução do leitor.',
-  'Check the target language. Open an English chapter from an online source and tap the translation icon in the reader.']
+const lastStep = ['Confira o idioma de destino. Abra um capítulo em inglês ou japonês de uma fonte online e toque no ícone de tradução do leitor.',
+  'Check the target language. Open an English or Japanese chapter from an online source and tap the translation icon in the reader.']
 
 function renderGuide() {
   for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.mode === mode))

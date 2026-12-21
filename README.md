@@ -4,7 +4,7 @@
 
 # MihonWT
 
-### Leia quadrinhos em português direto nos balões
+### Leia mangás e quadrinhos no seu idioma, direto nos balões
 
 [![Última versão](https://img.shields.io/github/v/release/LirouVictor/mihonwt?labelColor=27303D&color=043b69)](https://github.com/LirouVictor/mihonwt/releases/latest)
 [![Licença Apache-2.0](https://img.shields.io/github/license/LirouVictor/mihonwt?labelColor=27303D&color=0877d2)](/LICENSE)
@@ -13,9 +13,9 @@
 
 **[Site oficial](https://lirouvictor.github.io/mihonwt/)** · [English](README.en.md) · [Guia de tradução](docs/TRADUCAO.md) · [Documentação](docs/INDEX.md)
 
-O **MihonWT** traduz mangás, webtoons e quadrinhos **do inglês para o português do Brasil** no próprio
-leitor Android. Você pode ler a tradução sobre os balões ou tocar em cada fala para preservar a arte original.
-Também há tradução para espanhol da América Latina ou da Espanha, francês, italiano e alemão.
+O **MihonWT** traduz mangás, webtoons e quadrinhos **em inglês** e **raws em japonês** no próprio leitor Android.
+Você pode ler a tradução sobre os balões ou tocar em cada fala para preservar a arte original. Os idiomas de
+destino são português do Brasil, espanhol da América Latina ou da Espanha, francês, italiano, alemão e inglês.
 
 ![À esquerda, os balões originais em inglês. À direita, a tradução em português.](.github/assets/before-after.jpg)
 
@@ -31,25 +31,32 @@ Este é um fork independente do [Mihon](https://github.com/mihonapp/mihon). Rela
 
 ## Traduzir o primeiro capítulo
 
-Em **Configurações › Tradução**, escolha uma das opções de **Configuração rápida** para português do Brasil.
+Em **Configurações › Tradução**, escolha uma das opções de **Configuração rápida**. Elas traduzem para o
+idioma do app. Para outro idioma, troque **Idioma da tradução** logo abaixo.
 
 | Quero… | Opção | O que falta fazer |
 | --- | --- | --- |
-| Testar sem criar conta | **Aplicar configuração offline** | Conecte-se ao Wi-Fi no primeiro uso para baixar o modelo de idioma. |
-| Usar o contexto visual das páginas | **Aplicar configuração com Gemini** | Toque no atalho do Google AI Studio, crie a chave, volte ao app, cole em **Chave da API** e confira **Modelo**. |
+| Ler mangá em inglês sem criar conta | **Mangá em inglês, offline** | Conecte-se ao Wi-Fi no primeiro uso para baixar o modelo de idioma. |
+| Ler mangá em inglês com o contexto das páginas | **Mangá em inglês, Gemini** | Toque no atalho do Google AI Studio, crie a chave, volte ao app, cole em **Chave da API** e confira **Modelo**. |
+| Ler raw em japonês sem criar conta | **Raw em japonês, offline** | Conecte-se ao Wi-Fi no primeiro uso: o app baixa o leitor de japonês (cerca de 55 MB) e o modelo de idioma. |
+| Ler raw em japonês com o contexto das páginas | **Raw em japonês, Gemini** | Configure a chave como no Gemini acima. O primeiro uso baixa o leitor de japonês (cerca de 55 MB). |
 
-As duas opções aplicam ML Kit e detector local, desligam a revisão separada e as duas traduções automáticas.
-As chaves e os modelos salvos são preservados. Se a versão instalada ainda não mostrar os atalhos,
-siga a [configuração manual](docs/TRADUCAO.md).
+As opções desligam a tradução ao baixar e a do próximo capítulo. As chaves e os modelos salvos são preservados.
+Para configurar à mão, siga o [guia de tradução](docs/TRADUCAO.md).
 
-Abra um capítulo curto em inglês de uma fonte online e toque no ícone de tradução na lista de capítulos
+Abra um capítulo curto de uma fonte online e toque no ícone de tradução na lista de capítulos
 ou na barra inferior do leitor. O menu do capítulo mostra o progresso, os erros e os tempos de cada etapa.
 Ao aparecer **Pronto para ler**, confira o resultado. **Traduzir de novo** apaga a versão anterior antes da nova tentativa.
 
 ## Ajustar a leitura
 
-- **Letras trocadas** — Experimente PP-OCRv6 em **Quem lê o texto**. Para letras estilizadas, ML Kit + Baberu
-  relê os balões do detector local e baixa cerca de 158 MB na primeira vez.
+- **Letras trocadas** — Experimente PP-OCRv6 em **Quem lê o texto** (baixa cerca de 31 MB na primeira vez).
+  Para letras estilizadas, ML Kit + Baberu relê os balões do detector local e baixa cerca de 158 MB.
+- **Raw em japonês** — Escolha **charspot (japonês)** em **Quem lê o texto**. Ele lê cada balão inteiro, na ordem
+  de leitura e sem furigana. Num capítulo de teste, um modelo maior do Gemini (flash em vez de flash-lite)
+  traduziu o japonês bem melhor.
+- **Espaço no celular** — Em **Configurações › Tradução**, a lista de modelos baixados mostra o tamanho de cada um
+  e permite apagá-los.
 - **Falas agrupadas errado** — Compare o detector local com **Só o OCR** ou, se o Gemini traduz, **Gemini, pela imagem**.
   Confira se entraram placas e onomatopeias.
 - **Fonte dos balões** — Escolha Kalam Bold, Shantell Sans Bold, Bangers ou Comic Neue Bold em **Configurações › Tradução**.
@@ -57,7 +64,7 @@ Ao aparecer **Pronto para ler**, confira o resultado. **Traduzir de novo** apaga
 - **Acompanhar uma série** — Use o filtro de grupos para evitar capítulos repetidos. Se desejar, ative
   a tradução ao baixar ou a do próximo capítulo após a metade da leitura. Ambas podem consumir cota.
 
-A tradução no app exige texto em inglês e uma fonte online, inclusive para capítulos já baixados.
+A tradução no app exige texto em inglês ou japonês e uma fonte online, inclusive para capítulos já baixados.
 Arquivos locais importados ainda não entram na fila. Para avaliar um CBZ no computador, veja [Testes](docs/TESTES.md).
 
 ## Serviços e privacidade
@@ -84,8 +91,10 @@ O aplicativo deriva do [Mihon](https://github.com/mihonapp/mihon), de Javier Tom
 O módulo de tradução começou no [TachiyomiAT](https://github.com/mannu691/TachiyomiAT). O projeto usa
 [ML Kit](https://developers.google.com/ml-kit), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR),
 [RapidOCR](https://github.com/RapidAI/RapidOCR), [Baberu](https://huggingface.co/genshiai-daichi/baberu-ocr),
-[Ascon Bubble](https://huggingface.co/drmzero/ascon-bubble) de drmzero, treinado a partir do
-[detector de ogkalu](https://huggingface.co/ogkalu/comic-text-and-bubble-detector),
+[manga-ocr-charspot](https://huggingface.co/muscgab/manga-ocr-charspot-small) de muscgab (modelo livre só para
+uso não comercial, CC BY-NC-SA 4.0), [Ascon Bubble](https://huggingface.co/drmzero/ascon-bubble) de drmzero,
+treinado a partir do [detector de ogkalu](https://huggingface.co/ogkalu/comic-text-and-bubble-detector), que o app
+também baixa para raws em japonês,
 [ONNX Runtime](https://onnxruntime.ai/), [SCOWL](http://wordlist.aspell.net/) e
 [Comic Neue](https://github.com/crozynski/comicneue). As licenças estão em **Mais › Sobre**.
 

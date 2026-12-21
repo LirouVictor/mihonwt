@@ -1,24 +1,38 @@
 # Primeira tradução no MihonWT
 
-Use um capítulo curto **em inglês** de uma fonte online. Pode ser um capítulo que você baixou pelo app.
+Use um capítulo curto **em inglês** ou um **raw em japonês** de uma fonte online. Pode ser um capítulo que você baixou pelo app.
 Arquivos importados como fonte local ainda não são compatíveis. Para instalar, baixe o APK na
 [página de versões](https://github.com/LirouVictor/mihonwt/releases/latest).
 
-## Configuração rápida para português do Brasil
+## Configuração rápida
 
-Em **Configurações › Tradução**, toque em **Aplicar configuração offline** ou **Aplicar configuração com Gemini**.
-O toque altera imediatamente idioma, serviço, OCR e detector. As duas opções selecionam ML Kit e detector local
-e desligam revisão, tradução ao baixar e tradução antecipada. A chave e o modelo de cada serviço continuam salvos.
+Em **Configurações › Tradução › Configuração rápida**, toque em uma das quatro opções:
+
+| Opção | Quem lê o texto | Tradutor |
+| --- | --- | --- |
+| **Mangá em inglês, offline** | ML Kit | Neste aparelho (offline) |
+| **Mangá em inglês, Gemini** | ML Kit | Gemini |
+| **Raw em japonês, offline** | charspot (japonês) | Neste aparelho (offline) |
+| **Raw em japonês, Gemini** | charspot (japonês) | Gemini |
+
+O toque altera imediatamente serviço, OCR e detector, e põe como **Idioma da tradução** o idioma do app. Para
+traduzir para outro idioma, troque-o logo abaixo. Todas as opções usam o detector local e desligam a tradução ao
+baixar e a antecipada; as de inglês também desligam a revisão. A chave e o modelo de cada serviço continuam salvos.
 O atalho não inicia uma tradução. Com Gemini, complete o cadastro abaixo. No modo local, vá ao passo 5.
 
-Para outros idiomas ou versões sem os atalhos, siga a configuração manual.
+As opções de japonês baixam no primeiro uso o leitor charspot e um segundo detector para legendas, cerca de
+55 MB no total. O modelo do charspot é livre só para uso não comercial. Num capítulo de teste, um modelo maior
+do Gemini (flash em vez de flash-lite) traduziu o japonês bem melhor.
+
+Para versões sem os atalhos, siga a configuração manual.
 
 ## Quero testar sem criar conta
 
 1. Conecte o celular ao Wi-Fi e abra **Configurações › Tradução**.
 2. Em **Leitura das páginas**, escolha **ML Kit** em **Quem lê o texto** e **Detector no aparelho**
-   em **Quem encontra os balões**. O primeiro lê as letras e o segundo separa as falas.
-3. Em **Idioma da tradução**, escolha **Português (Brasil)**. Em **Serviço de tradução**, escolha
+   em **Quem encontra os balões**. O primeiro lê as letras e o segundo separa as falas. Para raw em japonês,
+   escolha **charspot (japonês)** em vez do ML Kit.
+3. Em **Idioma da tradução**, escolha o idioma desejado. Em **Serviço de tradução**, escolha
    **Neste aparelho (offline)**. Volte à seção de leitura e deixe **Corrigir o texto antes de traduzir** desligado.
 4. Para testar só um capítulo, desative **Traduzir ao baixar** e **Traduzir o próximo capítulo durante a leitura**.
 5. Toque no ícone de tradução ao lado do capítulo ou na barra inferior do leitor. Aguarde o download inicial
@@ -67,6 +81,7 @@ uma chave de API. Cole a chave no MihonWT, confirme e escolha um modelo quando o
 | Quero contexto visual | ML Kit | Detector no aparelho | Gemini |
 | Letras pequenas ou trocadas | PP-OCRv6 | Detector no aparelho | Mantenha o tradutor para comparar |
 | Letras estilizadas de mangá | ML Kit + Baberu | Detector no aparelho | Mantenha o tradutor. A primeira leitura baixa cerca de 158 MB |
+| Raw em japonês | charspot (japonês) | Detector no aparelho | Qualquer tradutor. A primeira leitura baixa cerca de 55 MB |
 | Faltam legendas ou duas falas se misturam | ML Kit | Gemini, pela imagem | Gemini. Confira a posição do texto |
 | Quero incluir onomatopeias | ML Kit | Só o OCR | Qualquer tradutor. Pode incluir placas e ruído |
 | Quero revisar sem enviar imagens | PP-OCRv6 | Detector no aparelho | DeepL com revisão pelo Groq ou Gemini sem imagens |
