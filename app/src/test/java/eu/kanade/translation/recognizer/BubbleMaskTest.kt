@@ -25,6 +25,10 @@ class BubbleMaskTest {
         for (y in top..<bottom) for (x in left..<right) this[y][x] = false
     }
 
+    private fun Array<BooleanArray>.light(left: Int, top: Int, right: Int, bottom: Int) {
+        for (y in top..<bottom) for (x in left..<right) this[y][x] = true
+    }
+
     private fun Array<BooleanArray>.pixels() = LightPixels { left, top, right, bottom ->
         BooleanArray((right - left) * (bottom - top)) { this[top + it / (right - left)][left + it % (right - left)] }
     }
@@ -64,6 +68,22 @@ class BubbleMaskTest {
             assertTrue(hypot((cx - 200.0) / 120, (cy - 150.0) / 80) < 1)
         }
         assertTrue(placed.width * placed.height > text.width * text.height)
+    }
+
+    @Test
+    fun `keeps the text in the part of the bubble where it was lettered`() {
+        val page = Array(height) { BooleanArray(width) }
+        // A narrow bubble whose outline opens at the top onto a wider white ceiling
+        page.light(300, 100, 340, 220)
+        page.light(120, 100, 300, 112)
+        page.light(120, 112, 296, 170)
+        page.dark(312, 130, 328, 190)
+        val text = block(312f, 130f, 16f, 60f)
+
+        val placed = text.inBubble(width, height, listOf(text), page.pixels())
+
+        assertNotNull(placed)
+        assertTrue(placed!!.x >= 296f)
     }
 
     @Test
