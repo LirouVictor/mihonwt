@@ -73,6 +73,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Remove the "Refresh library covers" advanced setting, since a library update with "Automatically refresh metadata" turned on does the same ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Fixed
+- Raw Japanese chapters keep character names spelled one way, as the series’ English chapters spell them, and no longer fill the glossary with made-up names.
 - Translations no longer land beside a bubble whose outline opens onto white background, as a ceiling behind it.
 - Translate the captions drawn over the art in raw Japanese manga, which were left untranslated, with a second bubble detector downloaded for the Japanese reader.
 - Translate the dense speech bubbles of raw Japanese manga that were left untranslated, and find bubbles in other manga with fewer sound effects taken for text.

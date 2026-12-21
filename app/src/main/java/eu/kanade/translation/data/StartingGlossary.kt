@@ -1,5 +1,7 @@
 package eu.kanade.translation.data
 
+import eu.kanade.translation.recognizer.isCjk
+
 /**
  * Returns the glossary to start a series with: the names of its [characters], kept as they are, each also by its
  * parts, as "Monkey D. Luffy" is mostly called "Luffy", and the [terms] a language model knows it by, with their
@@ -27,6 +29,32 @@ fun startingGlossary(
  * written so, capitalized, wherever the word is used.
  */
 fun isGlossaryTerm(term: String, isWord: (String) -> Boolean): Boolean =
-    term.any(Char::isLetter) && (' ' in term || !isWord(term))
+    term.any(Char::isLetter) && term.none { it in BRACKETS } && (' ' in term || !isWord(term))
+
+/**
+ * Returns [glossary] with each romanized word its Japanese terms translate to spelled without long vowels where one of the
+ * [termsInLetters] does so, as "Satoru Gojou", AniList's spelling of 五条悟, becomes "Satoru Gojo" in a series whose
+ * English chapters wrote "Gojo".
+ */
+fun withSeriesSpelling(glossary: Map<String, String>, termsInLetters: Collection<String>): Map<String, String> {
+    val shortSpellings = termsInLetters.flatMap { it.split(' ') }
+        .filter { word -> word.isNotEmpty() && withoutLongVowels(word) == word.lowercase() }
+        .associateBy { it.lowercase() }
+    fun respelled(word: String): String {
+        val short = withoutLongVowels(word)
+        return if (short == word.lowercase()) word else shortSpellings[short] ?: word
+    }
+    return glossary.mapValues { (term, translation) ->
+        if (term.any(Char::isCjk)) translation.split(' ').joinToString(" ", transform = ::respelled) else translation
+    }
+}
+
+// Hepburn writes a long vowel doubled, or "o" as "ou", where most translations write it once
+private fun withoutLongVowels(word: String) = word.lowercase().replace(DOUBLED_VOWEL, "$1").replace("ou", "o")
+
+private val DOUBLED_VOWEL = Regex("([aeiou])\\1")
+
+// Language models add who a nickname stands for in brackets, as "Yooji (Yuuji Itadori)", which no text spells so
+private const val BRACKETS = "()（）"
 
 private const val MIN_PART_LETTERS = 3

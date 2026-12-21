@@ -36,6 +36,7 @@ import eu.kanade.translation.data.TranslationModels
 import eu.kanade.translation.data.TranslationProvider
 import eu.kanade.translation.data.isGlossaryTerm
 import eu.kanade.translation.data.startingGlossary
+import eu.kanade.translation.data.withSeriesSpelling
 import eu.kanade.translation.model.Area
 import eu.kanade.translation.model.FoundText
 import eu.kanade.translation.model.PageTranslation
@@ -330,19 +331,19 @@ class ChapterTranslator(
                 models.markOfflineUsed(language)
                 models.markOfflineUsed(source)
             }
-            // Glossaries saved before single English words were left out drop them now
+            // Glossaries saved before single English words and bracketed terms were left out drop them now
             val glossary = provider.getGlossary(mangaDir, language).filterKeys(::isGlossaryTerm).toMutableMap()
+
             // A series is looked up once per run of the app while its glossary has no terms in the chapter's
             // language, so a series nothing knows isn't asked about again for every chapter. Japanese terms are in
             // kanji or kana, English ones in letters
-            val hasSourceTerms = glossary.keys.any { term ->
-                term.any(Char::isCjk) == (source == SourceLanguage.JAPANESE)
-            }
-            if (!hasSourceTerms && lookedUpSeries.add(translation.manga.id to source)) {
+            fun isSourceTerm(term: String) = term.any(Char::isCjk) == (source == SourceLanguage.JAPANESE)
+            if (glossary.keys.none(::isSourceTerm) && lookedUpSeries.add(translation.manga.id to source)) {
                 glossary += lookUpGlossary(translation.manga.title, translator, source)
             }
             // Names are the same in any language, so those a glossary in another language knows fix OCR here too
             val glossaryTerms = provider.getGlossaryTerms(mangaDir).filter(::isGlossaryTerm) + glossary.keys
+            glossary.putAll(withSeriesSpelling(glossary, glossaryTerms.filterNot { term -> term.any(Char::isCjk) }))
             val chapterFileName =
                 provider.getTranslationFileName(translation.chapter.name, translation.chapter.scanlator)
             val seenWords = provider.getSeenWords(mangaDir).toMutableMap()
@@ -463,7 +464,8 @@ class ChapterTranslator(
                     before: PageTranslation?,
                 ) = inFlight.withPermit {
                     val title = translation.manga.title
-                    val known = results.withLock { glossary.toMap() }
+                    // Terms in the other language's script, kept for its chapters, never appear in this one's text
+                    val known = results.withLock { glossary.filterKeys(::isSourceTerm) }
                     if (correctors.isNotEmpty()) {
                         times.correct.measure {
                             correctText(correctors, batch, title, images.takeIf { reviewsImages }.orEmpty(), times)
@@ -501,7 +503,7 @@ class ChapterTranslator(
                     results.withLock {
                         // Terms the model gives again move to the end, keeping how they were first translated, so a
                         // full glossary drops those not seen for longest rather than refusing new characters
-                        terms.filterKeys(::isGlossaryTerm).forEach { (term, translated) ->
+                        terms.filterKeys { isGlossaryTerm(it) && isSourceTerm(it) }.forEach { (term, translated) ->
                             glossary[term] = glossary.remove(term) ?: translated
                         }
                         glossary.keys.take(max(0, glossary.size - MAX_GLOSSARY_TERMS)).forEach(glossary::remove)
