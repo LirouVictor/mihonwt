@@ -279,7 +279,10 @@ private fun TranslationBlock.inBubble(
         val own = distanceSquaredTo(cx, cy)
         neighbours.none { it.distanceSquaredTo(cx, cy) < own }
     }
-    val text = largestRectangle(ownCells, cols, rows) ?: return null
+    // Light space beyond a gap in the outline, like a white ceiling, can be wider than the bubble, so the text stays
+    // where it was lettered
+    val lettered = CellRect(boxLeft, boxTop, boxRight, boxBottom)
+    val text = largestRectangle(ownCells, cols, rows, overlapping = lettered) ?: return null
     val margin = lineHeight * TEXT_MARGIN_LINES
     val textLeft = left + text.left * cell + margin
     val textTop = top + text.top * cell + margin
@@ -489,10 +492,16 @@ private fun bubbleAreas(bubble: BooleanArray, cols: Int, rows: Int, left: Int, t
     return areas
 }
 
-private class CellRect(val left: Int, val top: Int, val right: Int, val bottom: Int)
+private class CellRect(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    fun overlaps(other: CellRect) =
+        left <= other.right && other.left <= right && top <= other.bottom && other.top <= bottom
+}
 
-/** The largest rectangle of set cells, found row by row from the heights of the set columns above each. */
-private fun largestRectangle(cells: BooleanArray, cols: Int, rows: Int): CellRect? {
+/**
+ * The largest rectangle of set cells that shares a cell with [overlapping], found row by row from the heights of the
+ * set columns above each.
+ */
+private fun largestRectangle(cells: BooleanArray, cols: Int, rows: Int, overlapping: CellRect): CellRect? {
     val heights = IntArray(cols)
     var best: CellRect? = null
     var bestArea = 0
@@ -505,9 +514,10 @@ private fun largestRectangle(cells: BooleanArray, cols: Int, rows: Int): CellRec
                 val tall = heights[stack.removeLast()]
                 val start = if (stack.isEmpty()) 0 else stack.last() + 1
                 val area = tall * (col - start)
-                if (area > bestArea) {
+                val rectangle = CellRect(start, row - tall + 1, col - 1, row)
+                if (area > bestArea && rectangle.overlaps(overlapping)) {
                     bestArea = area
-                    best = CellRect(start, row - tall + 1, col - 1, row)
+                    best = rectangle
                 }
             }
             stack.addLast(col)
