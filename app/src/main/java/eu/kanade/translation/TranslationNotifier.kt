@@ -42,8 +42,10 @@ class TranslationNotifier(
         val current = queue.firstOrNull { it.status == Translation.State.TRANSLATING }
         val waiting = queue.count { it.status == Translation.State.QUEUE }
         val progress = current?.progress
+        val download = progress?.download
         val (done, total) = when {
             progress == null -> 0 to 0
+            download != null -> (download.bytes * 100 / download.size).toInt() to 100
             progress.page < progress.pages -> progress.page to progress.pages
             else -> progress.translated to progress.toTranslate
         }
@@ -192,6 +194,14 @@ class TranslationNotifier(
 /** Describes where a queued chapter's translation is, or that it waits in the queue when [progress] is null. */
 fun Context.translationProgressText(progress: Translation.Progress?): String = when {
     progress == null -> stringResource(WTMR.strings.translation_queued)
+    progress.download != null -> stringResource(
+        WTMR.strings.translation_progress_download,
+        progress.download.model,
+        Formatter.formatShortFileSize(this, progress.download.bytes),
+        Formatter.formatShortFileSize(this, progress.download.size),
+    )
+    // Between a model's download and the first page, while the models load
+    progress.pages == 0 && progress.toTranslate == 0 -> stringResource(WTMR.strings.translation_progress_loading)
     progress.page < progress.pages ->
         stringResource(WTMR.strings.translation_progress_ocr, progress.page + 1, progress.pages)
     progress.retries > 0 -> stringResource(WTMR.strings.translation_progress_ai_retry, progress.retries)

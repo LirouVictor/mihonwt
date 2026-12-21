@@ -184,18 +184,15 @@ class HayaiOcr private constructor(
                 .orEmpty()
                 .toList()
 
-        /** Loads the model, first downloading its files if they aren't on the device yet. */
-        suspend fun load(context: Context): HayaiOcr = withContext(Dispatchers.IO) {
-            FILES.forEach { (path, size) ->
-                val file = file(context, path)
-                if (file.length() != size) {
-                    downloadModelFile(
-                        "https://huggingface.co/JustANormalTinkerer/Hayai-OCR-v2.7-Supernova-onnx/resolve/$REVISION/$path",
-                        size,
-                        file,
-                    )
-                }
+        /** Loads the model, first downloading its files if they aren't on the device yet, as [listener] hears. */
+        suspend fun load(context: Context, listener: DownloadListener): HayaiOcr = withContext(Dispatchers.IO) {
+            val files = FILES.entries.associate { (path, size) ->
+                file(context, path) to ModelFile(
+                    "https://huggingface.co/JustANormalTinkerer/Hayai-OCR-v2.7-Supernova-onnx/resolve/$REVISION/$path",
+                    size,
+                )
             }
+            downloadModelFiles(files, listener)
             val environment = OrtEnvironment.getEnvironment()
 
             // Without XNNPACK, as each crop and each decoded letter changes its inputs' sizes, like the PP-OCRv6 lines

@@ -47,6 +47,7 @@ import eu.kanade.translation.recognizer.BaberuOcr
 import eu.kanade.translation.recognizer.BubbleDetector
 import eu.kanade.translation.recognizer.BubbleReader
 import eu.kanade.translation.recognizer.CharspotOcr
+import eu.kanade.translation.recognizer.DownloadListener
 import eu.kanade.translation.recognizer.HayaiOcr
 import eu.kanade.translation.recognizer.JoinedTextFinder
 import eu.kanade.translation.recognizer.Letter
@@ -375,18 +376,18 @@ class ChapterTranslator(
                         // charspot only reads the detector's boxes, and Gemini still needs its text where it skips
                         // a page or reads small letters
                         val detector = if (findsText && source == SourceLanguage.ENGLISH) null else bubbleDetector()
-                        val ocr = paddleOcr()
+                        val ocr = paddleOcr(translation)
                         if (ocr != null) models.markPaddleUsed()
                         // Baberu only rereads bubbles the detector found
-                        val baberu = detector?.let { baberuOcr() }
+                        val baberu = detector?.let { baberuOcr(translation) }
                         if (baberu != null) models.markBaberuUsed()
-                        val bubbleReader = detector?.let { bubbleReader() }
-                        val ogkalu = bubbleReader?.let { ogkaluDetector() }
+                        val bubbleReader = detector?.let { bubbleReader(translation) }
+                        val ogkalu = bubbleReader?.let { ogkaluDetector(translation) }
                         if (ogkalu != null) models.markOgkaluUsed()
                         // charspot loses digits of numbers set sideways in columns, which Hayai keeps
                         val digitReader = bubbleReader
                             ?.takeIf { translationPreferences.ocrEngine.get() == OcrEngine.CHARSPOT }
-                            ?.let { mangaDigitReader() }
+                            ?.let { mangaDigitReader(translation) }
                         if (digitReader != null) models.markMangaDigitsUsed()
                         // Bubble readers read only what the detectors find, and ogkalu finds captions over the art that
                         // the app's detector misses on Japanese pages
@@ -1156,7 +1157,7 @@ class ChapterTranslator(
      * Returns PP-OCRv6 when it is chosen to read the pages, loading it the first time, which downloads its models. When
      * it can't be loaded, as without a connection, says why and returns null, so ML Kit reads the chapter.
      */
-    private suspend fun paddleOcr(): PaddleOcr? {
+    private suspend fun paddleOcr(translation: Translation): PaddleOcr? {
         if (translationPreferences.ocrEngine.get() != OcrEngine.PP_OCR) return null
         paddleOcr?.let { return it }
         if (!PaddleOcr.isDownloaded(context)) {
@@ -1164,7 +1165,9 @@ class ChapterTranslator(
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
         }
         return try {
-            PaddleOcr.load(context).also { paddleOcr = it }
+            translation.downloading(WTMR.strings.ocr_engine_pp_ocr) { listener ->
+                PaddleOcr.load(context, PaddleModels.SMALL, listener)
+            }.also { paddleOcr = it }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)
@@ -1178,7 +1181,7 @@ class ChapterTranslator(
      * Returns Baberu when it is chosen to read the bubbles, loading it the first time, which downloads its models. When
      * it can't be loaded, as without a connection, says why and returns null, so ML Kit's reading stays.
      */
-    private suspend fun baberuOcr(): BaberuOcr? {
+    private suspend fun baberuOcr(translation: Translation): BaberuOcr? {
         if (translationPreferences.ocrEngine.get() != OcrEngine.BABERU) return null
         baberuOcr?.let { return it }
         if (!BaberuOcr.isDownloaded(context)) {
@@ -1186,7 +1189,9 @@ class ChapterTranslator(
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
         }
         return try {
-            BaberuOcr.load(context).also { baberuOcr = it }
+            translation.downloading(WTMR.strings.translation_model_baberu) { listener ->
+                BaberuOcr.load(context, listener)
+            }.also { baberuOcr = it }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)
@@ -1201,13 +1206,19 @@ class ChapterTranslator(
      * downloads it. When it can't be loaded, as without a connection, says why and returns null, so ML Kit reads the
      * chapter.
      */
-    private suspend fun bubbleReader(): BubbleReader? = when (translationPreferences.ocrEngine.get()) {
+    private suspend fun bubbleReader(
+        translation: Translation,
+    ): BubbleReader? = when (translationPreferences.ocrEngine.get()) {
         OcrEngine.CHARSPOT -> {
             val charspot = charspotOcr ?: loadBubbleReader(
                 isDownloaded = CharspotOcr.isDownloaded(context),
                 downloading = WTMR.strings.translation_charspot_downloading,
                 unavailable = WTMR.strings.translation_charspot_unavailable,
-            ) { CharspotOcr.load(context) }?.also { charspotOcr = it }
+            ) {
+                translation.downloading(WTMR.strings.translation_model_charspot) { listener ->
+                    CharspotOcr.load(context, listener)
+                }
+            }?.also { charspotOcr = it }
             charspot?.also { models.markCharspotUsed() }
         }
         OcrEngine.HAYAI -> {
@@ -1215,7 +1226,11 @@ class ChapterTranslator(
                 isDownloaded = HayaiOcr.isDownloaded(context),
                 downloading = WTMR.strings.translation_hayai_downloading,
                 unavailable = WTMR.strings.translation_hayai_unavailable,
-            ) { HayaiOcr.load(context) }?.also { hayaiOcr = it }
+            ) {
+                translation.downloading(WTMR.strings.translation_model_hayai) { listener ->
+                    HayaiOcr.load(context, listener)
+                }
+            }?.also { hayaiOcr = it }
             hayai?.also { models.markHayaiUsed() }
         }
         else -> null
@@ -1250,14 +1265,16 @@ class ChapterTranslator(
      * Returns PP-OCRv6_manga to read numbers again on Japanese pages, loading it the first time, which downloads its
      * models. When it can't be loaded, says why and returns null, so charspot's numbers stay as read.
      */
-    private suspend fun mangaDigitReader(): PaddleOcr? {
+    private suspend fun mangaDigitReader(translation: Translation): PaddleOcr? {
         mangaDigitReader?.let { return it }
         if (!PaddleOcr.isDownloaded(context, PaddleModels.MANGA)) {
             val message = context.stringResource(WTMR.strings.translation_manga_digits_downloading)
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
         }
         return try {
-            PaddleOcr.load(context, PaddleModels.MANGA).also { mangaDigitReader = it }
+            translation.downloading(WTMR.strings.translation_model_manga_digits) { listener ->
+                PaddleOcr.load(context, PaddleModels.MANGA, listener)
+            }.also { mangaDigitReader = it }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)
@@ -1274,14 +1291,16 @@ class ChapterTranslator(
      * Returns ogkalu's detector, loading it the first time, which downloads its model. When it can't be loaded, says
      * why and returns null, so the app's own detector finds the bubbles alone.
      */
-    private suspend fun ogkaluDetector(): OgkaluDetector? {
+    private suspend fun ogkaluDetector(translation: Translation): OgkaluDetector? {
         ogkalu?.let { return it }
         if (!OgkaluDetector.isDownloaded(context)) {
             val message = context.stringResource(WTMR.strings.translation_ogkalu_downloading)
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
         }
         return try {
-            OgkaluDetector.load(context).also { ogkalu = it }
+            translation.downloading(WTMR.strings.translation_model_ogkalu) { listener ->
+                OgkaluDetector.load(context, listener)
+            }.also { ogkalu = it }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)
@@ -1291,6 +1310,21 @@ class ChapterTranslator(
             )
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
             null
+        }
+    }
+
+    /**
+     * Returns what [load] loads, showing in [this] translation's progress how much of the model named [model] has
+     * arrived while it downloads.
+     */
+    private suspend fun <T> Translation.downloading(model: StringResource, load: suspend (DownloadListener) -> T): T {
+        val name = context.stringResource(model)
+        try {
+            return load { bytes, size ->
+                updateProgress { it.copy(download = Translation.ModelDownload(name, bytes, size)) }
+            }
+        } finally {
+            if (progress?.download != null) updateProgress { it.copy(download = null) }
         }
     }
 

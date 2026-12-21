@@ -93,6 +93,7 @@ fun ChapterTranslationIndicator(
                 val current = progress
                 val fraction = when {
                     current == null -> null
+                    current.download != null -> current.download.bytes.toFloat() / current.download.size
                     current.page < current.pages -> current.page.toFloat() / current.pages
                     current.toTranslate > 0 -> current.translated.toFloat() / current.toTranslate
                     else -> null

@@ -153,13 +153,13 @@ class PaddleOcr private constructor(
         fun delete(context: Context, models: PaddleModels = PaddleModels.SMALL) =
             File(context.noBackupFilesDir, models.dir).deleteRecursively()
 
-        /** Loads the [models], first downloading those that aren't on the device yet. */
-        suspend fun load(context: Context, models: PaddleModels = PaddleModels.SMALL): PaddleOcr =
+        /** Loads the [models], first downloading those that aren't on the device yet, as [listener] hears. */
+        suspend fun load(context: Context, models: PaddleModels, listener: DownloadListener): PaddleOcr =
             withContext(Dispatchers.IO) {
-                models.files.forEach { (name, model) ->
-                    val file = file(context, models, name)
-                    if (file.length() != model.size) downloadModelFile(model.url, model.size, file)
-                }
+                downloadModelFiles(
+                    models.files.entries.associate { (name, model) -> file(context, models, name) to model },
+                    listener,
+                )
                 val environment = OrtEnvironment.getEnvironment()
 
                 // Without XNNPACK, which crashed the app on a phone in the middle of reading a page's lines, whose
@@ -239,9 +239,6 @@ enum class PaddleModels(
         imageNetDetector = true,
     ),
 }
-
-/** A model file to download from [url], [size] bytes long. */
-internal class ModelFile(val url: String, val size: Long)
 
 private const val SMALL_DETECTOR_REVISION = "28fe5895c24fd108c19eb3e8479f4ab385fbfc62"
 private const val SMALL_RECOGNIZER_REVISION = "b8f84f0b80c529de40b4fbb3544b84fa7233a513"

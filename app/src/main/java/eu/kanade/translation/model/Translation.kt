@@ -45,6 +45,7 @@ data class Translation(
     /**
      * OCR has read [page] of [pages], and the translator, which starts on the first pages while OCR reads the rest,
      * has done [translated] of the [toTranslate] pages with text found so far and is retrying for the [retries] time.
+     * Before the first page, a model OCR needs may be on its [download].
      */
     data class Progress(
         val page: Int,
@@ -52,7 +53,11 @@ data class Translation(
         val translated: Int = 0,
         val toTranslate: Int = 0,
         val retries: Int = 0,
+        val download: ModelDownload? = null,
     )
+
+    /** The model named [model] is downloading, [bytes] of its [size] so far. */
+    data class ModelDownload(val model: String, val bytes: Long, val size: Long)
 
     enum class State(val value: Int) {
         NOT_TRANSLATED(0),

@@ -113,6 +113,7 @@ import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import eu.kanade.translation.model.Translation
+import eu.kanade.translation.translationProgressText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -790,10 +791,15 @@ class ReaderActivity : BaseActivity() {
                 menuToggleToast?.cancel()
                 menuToggleToast = toast(
                     when {
-                        shouldTranslate -> WTMR.strings.translation_queued
-                        showOriginal -> WTMR.strings.reader_original_shown
-                        translationPending && !hasTranslation -> WTMR.strings.reader_translation_pending
-                        else -> WTMR.strings.reader_translation_shown
+                        shouldTranslate -> stringResource(WTMR.strings.translation_queued)
+                        showOriginal -> stringResource(WTMR.strings.reader_original_shown)
+                        translationPending && !hasTranslation -> {
+                            val progress = chapter?.chapter?.id
+                                ?.let { translationManager.getQueuedTranslationOrNull(it)?.progress }
+                            stringResource(WTMR.strings.reader_translation_pending) + " · " +
+                                translationProgressText(progress)
+                        }
+                        else -> stringResource(WTMR.strings.reader_translation_shown)
                     },
                 )
             }.takeIf { !isWebGpu && pages != null && (isHttpSource || hasTranslation) },

@@ -163,14 +163,12 @@ class BaberuOcr private constructor(
                 .orEmpty()
                 .toList()
 
-        /** Loads the model, first downloading its files if they aren't on the device yet. */
-        suspend fun load(context: Context): BaberuOcr = withContext(Dispatchers.IO) {
+        /** Loads the model, first downloading its files if they aren't on the device yet, as [listener] hears. */
+        suspend fun load(context: Context, listener: DownloadListener): BaberuOcr = withContext(Dispatchers.IO) {
             // Downloaded by the version that read with it
             file(context, "onnx/vision_int4.onnx").delete()
-            FILES.forEach { (path, size) ->
-                val file = file(context, path)
-                if (file.length() != size) download(path, size, file)
-            }
+            val files = FILES.entries.associate { (path, size) -> file(context, path) to modelFile(path, size) }
+            downloadModelFiles(files, listener)
             val environment = OrtEnvironment.getEnvironment()
 
             // Without XNNPACK, as its decoder's inputs grow with every letter, like the PP-OCRv6 lines that crashed it
@@ -190,13 +188,13 @@ class BaberuOcr private constructor(
         private fun file(context: Context, path: String) =
             File(context.noBackupFilesDir, "$DIR_PREFIX${REVISION.take(8)}/$path")
 
-        private suspend fun download(path: String, size: Long, file: File) {
+        private fun modelFile(path: String, size: Long): ModelFile {
             val url = if (path == VISION) {
                 VISION_URL
             } else {
                 "https://huggingface.co/genshiai-daichi/baberu-ocr/resolve/$REVISION/$path"
             }
-            downloadModelFile(url, size, file)
+            return ModelFile(url, size)
         }
 
         private fun pixelValues(image: Bitmap): FloatArray {
