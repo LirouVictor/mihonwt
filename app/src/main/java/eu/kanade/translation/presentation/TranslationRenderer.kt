@@ -742,7 +742,7 @@ class TranslationRenderer(
         const val MAX_MARGIN_SHARE = 0.1f
 
         /** How far in from a detector's box around a bubble its outline's stroke and corners end, over its size. */
-        const val OUTLINE_INSET_SHARE = 0.04f
+        const val OUTLINE_INSET_SHARE = 0.08f
         const val OUTLINE_CORNER_SHARE = 0.3f
 
         /** Height to width ratio from which a box holding a single word may be lettered a letter per line. */
