@@ -1,5 +1,6 @@
 package eu.kanade.translation.recognizer
 
+import eu.kanade.translation.model.Area
 import eu.kanade.translation.model.FoundText
 import eu.kanade.translation.model.TranslationBlock
 import kotlinx.serialization.Serializable
@@ -87,37 +88,148 @@ fun blocksOfFoundText(found: List<FoundText>, words: List<Word>): List<Translati
 
 internal fun List<Float>.median(): Float? = sorted().getOrNull(size / 2)
 
-/** A box around text that a detector found on a page, at page coordinates. */
-class TextBox(val left: Float, val top: Float, val right: Float, val bottom: Float)
+/**
+ * A box around text that a detector found on a page, at page coordinates, and the box it found around the whole
+ * bubble holding it, its [outline], where it found one.
+ */
+class TextBox(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val outline: TextBox? = null,
+    /** Whether the detector found this text outside any bubble. */
+    val isOverArt: Boolean = false,
+)
+
+/**
+ * Returns [texts] each with the smallest of [outlines] around most of it, the box the detector found around its whole
+ * bubble.
+ */
+internal fun withOutlines(texts: List<TextBox>, outlines: List<TextBox>): List<TextBox> = texts.map { text ->
+    val outline = outlines
+        .filter { text.shareInside(it) >= MIN_SHARE_IN_OUTLINE }
+        .minByOrNull { (it.right - it.left) * (it.bottom - it.top) }
+        ?: return@map text
+    TextBox(text.left, text.top, text.right, text.bottom, outline, text.isOverArt)
+}
+
+/**
+ * Returns [placed], this block as placed in its bubble, checked against the smallest of the detector's [boxes] around
+ * this block's center. Inside the [TextBox.outline] the detector found around its bubble, its bubble and box are cut
+ * down to it, as a dashed outline lets the bubble's fill and the box's growth run out into the art. Text the detector
+ * found outside bubbles, with art around it, stays this block without a bubble: the light space its fill found was
+ * only the white edging around its letters. [pixels] are those of a page of [imageWidth] by [imageHeight].
+ */
+fun TranslationBlock.checkedByDetector(
+    placed: TranslationBlock,
+    boxes: List<TextBox>,
+    pixels: LightPixels,
+    imageWidth: Int,
+    imageHeight: Int,
+): TranslationBlock {
+    val centerX = x + width / 2
+    val centerY = y + height / 2
+    val box = boxes
+        .filter { centerX in it.left..it.right && centerY in it.top..it.bottom }
+        .minByOrNull { (it.right - it.left) * (it.bottom - it.top) }
+        ?: return placed
+    val outline = box.outline
+    return when {
+        outline != null -> placed.inOutline(outline)
+        box.isOverArt && placed.bubble.isNotEmpty() && isOnArt(pixels, imageWidth, imageHeight) -> this
+        else -> placed
+    }
+}
+
+/** Whether most of a ring around this block's text, from half a letter to a letter and a half out, isn't light. */
+private fun TranslationBlock.isOnArt(pixels: LightPixels, imageWidth: Int, imageHeight: Int): Boolean {
+    fun grown(letters: Float): IntArray {
+        val margin = symHeight * letters
+        return intArrayOf(
+            (x - margin).toInt().coerceIn(0, imageWidth),
+            (y - margin).toInt().coerceIn(0, imageHeight),
+            ceil(x + width + margin).toInt().coerceIn(0, imageWidth),
+            ceil(y + height + margin).toInt().coerceIn(0, imageHeight),
+        )
+    }
+    val (left, top, right, bottom) = grown(RING_OUTER_LETTERS)
+    val (innerLeft, innerTop, innerRight, innerBottom) = grown(RING_INNER_LETTERS)
+    if (right <= left || bottom <= top) return false
+    val light = pixels.read(left, top, right, bottom)
+    val columns = right - left
+    var ring = 0
+    var dark = 0
+    light.forEachIndexed { i, isLight ->
+        val px = left + i % columns
+        val py = top + i / columns
+        if (px in innerLeft..<innerRight && py in innerTop..<innerBottom) return@forEachIndexed
+        ring++
+        if (!isLight) dark++
+    }
+    return ring > 0 && dark >= ring * MIN_ART_SHARE
+}
+
+/** This block with its bubble and box cut down to [outline], the box a detector found around its whole bubble. */
+internal fun TranslationBlock.inOutline(outline: TextBox): TranslationBlock {
+    // Detectors' boxes may stop short of the outline's stroke
+    val margin = min(outline.right - outline.left, outline.bottom - outline.top) * OUTLINE_MARGIN_SHARE
+    val left = outline.left - margin
+    val top = outline.top - margin
+    val right = outline.right + margin
+    val bottom = outline.bottom + margin
+    val keptBubble = bubble.mapNotNull { area ->
+        val keptLeft = max(area.x, left)
+        val keptTop = max(area.y, top)
+        val keptRight = min(area.x + area.width, right)
+        val keptBottom = min(area.y + area.height, bottom)
+        Area(keptLeft, keptTop, keptRight - keptLeft, keptBottom - keptTop)
+            .takeIf { it.width > 0 && it.height > 0 }
+    }
+    val boxLeft = max(x, left)
+    val boxTop = max(y, top)
+    return copy(
+        x = boxLeft,
+        y = boxTop,
+        width = min(x + width, right) - boxLeft,
+        height = min(y + height, bottom) - boxTop,
+        bubble = keptBubble,
+        outline = Area(outline.left, outline.top, outline.right - outline.left, outline.bottom - outline.top),
+    )
+}
 
 /**
  * Returns the text boxes among a detector's [rows], each a box's centre x, centre y, width and height on the
  * detector's input, the chance that it holds something, then the scores of a whole bubble, text in a bubble and text
  * outside one. Boxes are scaled back to the page by [pageScale], the page's size over the input's. Boxes around whole
- * bubbles are left out, as the text inside them is found on its own, and of boxes of one kind that cover the same
- * text only the surest is kept.
+ * bubbles become the [TextBox.outline] of the text inside them, which is found on its own, and of boxes of one kind
+ * that cover the same text only the surest is kept.
  */
 fun textBoxes(rows: Array<FloatArray>, pageScale: Float): List<TextBox> {
     val found = rows.mapNotNull { row ->
         val label = (LABEL_BUBBLE..LABEL_TEXT_OUTSIDE_BUBBLE).maxBy { row[FIRST_LABEL_SCORE + it] }
         val score = row[OBJECT_SCORE] * row[FIRST_LABEL_SCORE + label]
-        if (label == LABEL_BUBBLE || score < MIN_TEXT_SCORE) return@mapNotNull null
+        val minScore = if (label == LABEL_BUBBLE) MIN_OUTLINE_SCORE else MIN_TEXT_SCORE
+        if (score < minScore) return@mapNotNull null
         val (centerX, centerY, width, height) = row.toList()
         val box = TextBox(
             left = (centerX - width / 2) * pageScale,
             top = (centerY - height / 2) * pageScale,
             right = (centerX + width / 2) * pageScale,
             bottom = (centerY + height / 2) * pageScale,
+            isOverArt = label == LABEL_TEXT_OUTSIDE_BUBBLE,
         )
         Triple(label, score, box).takeIf { width > 0 && height > 0 }
     }
-    return found.groupBy { it.first }.values.flatMap { ofLabel ->
+    val keptByLabel = found.groupBy { it.first }.mapValues { (_, ofLabel) ->
         val kept = mutableListOf<TextBox>()
         ofLabel.sortedByDescending { it.second }.forEach { (_, _, box) ->
             if (kept.none { it.overlapShare(box) >= MAX_SAME_TEXT_OVERLAP }) kept.add(box)
         }
         kept
     }
+    val texts = keptByLabel.filterKeys { it != LABEL_BUBBLE }.values.flatten()
+    return withOutlines(texts, keptByLabel[LABEL_BUBBLE].orEmpty())
 }
 
 /** The area this box shares with [other], over the area the two cover together. */
@@ -385,6 +497,12 @@ private const val LABEL_TEXT_OUTSIDE_BUBBLE = 2
 // With pages shrunk in halves, 0.35 found the dense columns of a Japanese chapter and fewer empty boxes than 0.4 did
 // before on English ones
 private const val MIN_TEXT_SCORE = 0.35f
+internal const val MIN_OUTLINE_SCORE = 0.3f
+private const val OUTLINE_MARGIN_SHARE = 0.05f
+private const val RING_INNER_LETTERS = 0.5f
+private const val RING_OUTER_LETTERS = 1.5f
+private const val MIN_ART_SHARE = 0.45f
+private const val MIN_SHARE_IN_OUTLINE = 0.8f
 internal const val MAX_SAME_TEXT_OVERLAP = 0.5f
 
 // PaddleOCR's own ratio for reading a line as a column

@@ -1,6 +1,8 @@
 package eu.kanade.translation.recognizer
 
+import eu.kanade.translation.model.Area
 import eu.kanade.translation.model.FoundText
+import eu.kanade.translation.model.TranslationBlock
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -95,7 +97,7 @@ class BubbleTextTest {
     }
 
     @Test
-    fun `detections keep text boxes sure enough and drop whole bubbles`() {
+    fun `detections keep text boxes sure enough, with the bubble around them as their outline`() {
         fun row(objectScore: Float, vararg labelScores: Float) =
             floatArrayOf(5f, 5f, 10f, 10f, objectScore) + labelScores
         val boxes = textBoxes(
@@ -107,6 +109,57 @@ class BubbleTextTest {
             pageScale = 2f,
         )
         assertEquals(listOf(listOf(0f, 0f, 20f, 20f)), boxes.map { listOf(it.left, it.top, it.right, it.bottom) })
+        assertEquals(listOf(0f, 0f, 20f, 20f), boxes[0].outline?.let { listOf(it.left, it.top, it.right, it.bottom) })
+    }
+
+    @Test
+    fun `text the detector found outside bubbles loses the bubble found around it only on art`() {
+        val boxes = listOf(TextBox(100f, 100f, 160f, 200f, isOverArt = true))
+        val block = TranslationBlock(
+            text = "A",
+            width = 40f,
+            height = 80f,
+            x = 110f,
+            y = 110f,
+            symHeight = 10f,
+            symWidth = 10f,
+            angle = 0f,
+        )
+        val placed = block.copy(bubble = listOf(Area(105f, 105f, 50f, 90f)))
+        fun page(isLight: Boolean) = LightPixels { left, top, right, bottom ->
+            BooleanArray((right - left) * (bottom - top)) { isLight }
+        }
+
+        assertEquals(block, block.checkedByDetector(placed, boxes, page(isLight = false), 1000, 1000))
+        assertEquals(placed, block.checkedByDetector(placed, boxes, page(isLight = true), 1000, 1000))
+    }
+
+    @Test
+    fun `a block's bubble that ran out of the outline around it is cut back to it`() {
+        val outline = TextBox(100f, 100f, 200f, 300f)
+        val boxes = listOf(TextBox(120f, 150f, 180f, 250f, outline), TextBox(400f, 400f, 450f, 450f))
+        val block = TranslationBlock(
+            text = "A",
+            width = 60f,
+            height = 180f,
+            x = 120f,
+            y = 60f,
+            symHeight = 10f,
+            symWidth = 10f,
+            angle = 0f,
+            bubble = listOf(Area(110f, 50f, 200f, 20f), Area(110f, 150f, 200f, 20f)),
+        )
+
+        val light = LightPixels { left, top, right, bottom -> BooleanArray((right - left) * (bottom - top)) { true } }
+
+        val kept = block.checkedByDetector(block, boxes, light, 1000, 1000)
+
+        // 5 for the margin, a twentieth of the outline's width
+        assertEquals(listOf(Area(110f, 150f, 95f, 20f)), kept.bubble)
+        assertEquals(listOf(120f, 95f, 60f, 145f), listOf(kept.x, kept.y, kept.width, kept.height))
+        assertEquals(Area(100f, 100f, 100f, 200f), kept.outline)
+        val elsewhere = block.copy(x = 410f, y = 410f, width = 20f, height = 20f)
+        assertEquals(elsewhere, elsewhere.checkedByDetector(elsewhere, boxes, light, 1000, 1000))
     }
 
     @Test

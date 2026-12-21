@@ -43,14 +43,8 @@ fun PageTranslation.rotated(degrees: Float): PageTranslation {
                 symWidth = it.symHeight,
                 symHeight = it.symWidth,
                 angle = it.angle + degrees,
-                bubble = it.bubble.map { area ->
-                    Area(
-                        x = if (clockwise) imgHeight - area.y - area.height else area.y,
-                        y = if (clockwise) area.x else imgWidth - area.x - area.width,
-                        width = area.height,
-                        height = area.width,
-                    )
-                },
+                bubble = it.bubble.map { area -> rotated(area, clockwise) },
+                outline = it.outline?.let { area -> rotated(area, clockwise) },
             )
         },
         imgWidth = imgHeight,
@@ -69,6 +63,13 @@ fun PageTranslation.cropped(rect: Rect): PageTranslation {
     )
 }
 
+private fun PageTranslation.rotated(area: Area, clockwise: Boolean) = Area(
+    x = if (clockwise) imgHeight - area.y - area.height else area.y,
+    y = if (clockwise) area.x else imgWidth - area.x - area.width,
+    width = area.height,
+    height = area.width,
+)
+
 private fun PageTranslation.halfLeft(side: ImageUtil.Side): Float {
     val width = imgWidth.toInt()
     return when (side) {
@@ -81,6 +82,7 @@ private fun TranslationBlock.shifted(dx: Float, dy: Float) = copy(
     x = x + dx,
     y = y + dy,
     bubble = bubble.map { it.copy(x = it.x + dx, y = it.y + dy) },
+    outline = outline?.let { it.copy(x = it.x + dx, y = it.y + dy) },
 )
 
 private val TranslationBlock.centerX: Float

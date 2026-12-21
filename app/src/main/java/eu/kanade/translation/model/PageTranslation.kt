@@ -39,6 +39,8 @@ data class TranslationBlock(
     val bubble: List<Area> = emptyList(),
     /** The color of the art around text outside a bubble, which covers it before its outlined translation is drawn. */
     val background: Int? = null,
+    /** The box a detector found around the bubble holding the text, which may be clear and show the art. */
+    val outline: Area? = null,
 ) {
     /**
      * The rest of this block's text, on the next piece of a strip cut through it. This block then holds the whole text,

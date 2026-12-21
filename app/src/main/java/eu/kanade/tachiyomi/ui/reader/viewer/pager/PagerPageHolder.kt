@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.processPagedImage
 import eu.kanade.tachiyomi.ui.reader.viewer.processPagedTranslation
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
 import eu.kanade.translation.model.cropped
+import eu.kanade.translation.presentation.PageArt
 import eu.kanade.translation.presentation.TranslationRenderer
 import eu.kanade.translation.presentation.findBorderCrop
 import kotlinx.coroutines.Dispatchers
@@ -173,7 +174,8 @@ class PagerPageHolder(
             val translation = page.translation?.takeIf { !isAnimated }?.let { translation ->
                 withContext(Dispatchers.Default) {
                     var shown = viewer.simplePaged.processPagedTranslation(item, translation, viewer is L2RPagerViewer)
-                    if (viewer.paged.page.cropBorders) findBorderCrop(source)?.let { shown = shown.cropped(it) }
+                    val crop = if (viewer.paged.page.cropBorders) findBorderCrop(source) else null
+                    if (crop != null) shown = shown.cropped(crop)
                     val preferences = context.appGraph.translationPreferences
                     TranslationRenderer(
                         context,
@@ -181,6 +183,7 @@ class PagerPageHolder(
                         preferences.font.get(),
                         preferences.tapToReveal.get(),
                         preferences.shortHyphenation.get(),
+                        PageArt(source, crop),
                     )
                 }
             }
