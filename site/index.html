@@ -3,16 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MihonWT · Tradução de mangás no Android</title>
-  <meta name="description" content="Traduza mangás, quadrinhos e webtoons em inglês e raws em japonês para o seu idioma, nos próprios balões. Veja como começar com ou sem conta.">
+  <title>MihonWT · Mangás traduzidos no próprio leitor</title>
+  <meta name="description" content="Leitor de mangás para Android que traduz quadrinhos em inglês e raws em japonês direto nos balões, para português, espanhol, inglês e outros idiomas.">
   <link rel="icon" href="logo.png">
   <link rel="stylesheet" href="style.css">
   <script src="site.js" defer></script>
 </head>
 <body>
 <header><nav class="wrap" aria-label="Menu">
-  <a class="brand" href="./"><img src="logo.png" alt="" width="48" height="48">Mihon<span>WT</span></a>
-  <a class="wide" href="#guia" data-en="Setup">Configuração</a>
+  <a class="brand" href="./"><img src="logo.png" alt="" width="44" height="44">Mihon<span>WT</span></a>
+  <a class="wide" href="#exemplos" data-en="Examples">Exemplos</a>
+  <a class="wide" href="#como" data-en="How it works">Como funciona</a>
+  <a class="wide" href="#guia" data-en="Get started">Começar</a>
   <a class="wide" href="#duvidas" data-en="FAQ">Dúvidas</a>
   <a href="https://github.com/LirouVictor/mihonwt">GitHub</a>
   <button id="lang" type="button" lang="en">English</button>
@@ -22,57 +24,85 @@
     <div>
       <p class="label" data-en="Manga reader for Android">Leitor de mangás para Android</p>
       <h1><span data-en="Your manga,">Seu mangá,</span><br><em data-en="in your language.">no seu idioma.</em></h1>
-      <p class="intro" data-en="Translate English comics and Japanese raws right inside the speech bubbles. Or tap a line to reveal its translation and keep the artwork untouched.">Traduza quadrinhos em inglês e raws em japonês direto nos balões. Prefere a arte original? Toque em uma fala para ver a tradução.</p>
+      <p class="intro" data-en="MihonWT reads the text of English comics and Japanese raws and writes the translation right inside the speech bubbles, while you read.">O MihonWT lê o texto de quadrinhos em inglês e raws em japonês e escreve a tradução dentro dos próprios balões, enquanto você lê.</p>
       <div class="actions">
         <a class="cta" href="https://github.com/LirouVictor/mihonwt/releases/latest"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="M12 2v13m-6-6 6 6 6-6M4 16v5h16v-5"/></svg><span data-en="Download APK">Baixar APK</span></a>
-        <a href="#guia" data-en="Get started ↓">Como começar ↓</a>
+        <a href="#exemplos" data-en="See examples ↓">Ver exemplos ↓</a>
       </div>
-      <small data-en="Android 8+ · arm64 · Choose the APK under Assets on GitHub.">Android 8+ · arm64 · Escolha o APK em Assets no GitHub.</small>
+      <dl class="langs">
+        <div><dt data-en="Reads">Lê</dt><dd><span data-en="English">Inglês</span> · <span lang="ja">日本語</span></dd></div>
+        <div><dt data-en="Writes">Escreve</dt><dd data-en="Portuguese · Spanish · English · French · Italian · German">Português · Espanhol · Inglês · Francês · Italiano · Alemão</dd></div>
+      </dl>
+      <small data-en="Free and open source · Android 8+ · arm64">Gratuito e de código aberto · Android 8+ · arm64</small>
     </div>
-    <figure>
+    <figure class="sample" id="exemplos">
       <div class="frame">
-        <div id="scene" role="img" aria-label="O mesmo quadrinho em inglês à esquerda e português à direita">
-          <div class="original"></div><div class="translated"></div>
+        <div class="scene" role="img">
+          <img class="original" alt="" width="720" height="1111">
+          <img class="translated" alt="" width="720" height="1111">
           <div class="handle" aria-hidden="true"><b>↔</b></div>
-          <input type="range" min="0" max="100" value="43" aria-label="Parte da página em inglês">
+          <input type="range" min="0" max="100" value="50">
         </div>
       </div>
       <figcaption>
-        <button type="button" data-split="100" data-en="Original">Original</button>
+        <button type="button" data-split="100" class="from"></button>
         <span data-en="Drag to compare">Arraste para comparar</span>
-        <button type="button" data-split="0">PT-BR</button>
+        <button type="button" data-split="0" class="to"></button>
       </figcaption>
+      <div class="pairs" role="group" aria-label="Exemplos" data-en-label="Examples"></div>
+      <p class="credit" data-en="Real screenshots from the app. Dandadan © Yukinobu Tatsu, Jujutsu Kaisen © Gege Akutami, Shueisha. Excerpts shown only to demonstrate the translation.">Prints reais do app. Dandadan © Yukinobu Tatsu, Jujutsu Kaisen © Gege Akutami, Shueisha. Trechos usados só para demonstrar a tradução.</p>
     </figure>
   </section>
+
+  <section id="como" class="how">
+    <div class="wrap">
+      <p class="label" data-en="How it works">Como funciona</p>
+      <h2 data-en="From the original page to yours, in four steps">Da página original para a sua, em quatro passos</h2>
+      <ol class="flow">
+        <li><strong data-en="Reads">Lê</strong><span data-en="On-device text recognition finds every line, including vertical Japanese and its reading order.">O reconhecimento de texto no celular encontra cada fala, inclusive o japonês vertical e a ordem de leitura.</span></li>
+        <li><strong data-en="Groups">Agrupa</strong><span data-en="A bubble detector joins the lines of each balloon and skips the art around it.">Um detector de balões junta as linhas de cada balão e deixa o desenho de fora.</span></li>
+        <li><strong data-en="Translates">Traduz</strong><span data-en="Offline on the phone, or with DeepL, Gemini and other services. A glossary keeps character names consistent.">Offline no celular ou com DeepL, Gemini e outros serviços. Um glossário mantém os nomes dos personagens.</span></li>
+        <li><strong data-en="Letters">Escreve</strong><span data-en="It clears the bubble and fits the translation in a comic font. The original stays one tap away.">Limpa o balão e encaixa a tradução numa fonte de quadrinho. O original fica a um toque.</span></li>
+      </ol>
+      <ul class="features">
+        <li><b data-en="No account needed">Sem conta</b><span data-en="Offline translation runs on the phone after a one-time model download.">A tradução offline roda no celular depois de baixar o modelo uma vez.</span></li>
+        <li><b data-en="Keep the artwork">Arte preservada</b><span data-en="Tap mode keeps the original lettering and shows the translation of the bubble you tap.">No modo de toque, a página fica original e o balão tocado mostra a tradução.</span></li>
+        <li><b data-en="Ready before you get there">Pronto antes de chegar</b><span data-en="Translate on download, or let the next chapter start halfway through the current one.">Traduza ao baixar ou deixe o próximo capítulo começar na metade do atual.</span></li>
+        <li><b data-en="Everything from Mihon">Tudo do Mihon</b><span data-en="Same extensions, library and reader underneath. Both apps can stay installed.">Por baixo estão as mesmas extensões, biblioteca e leitor. Os dois apps podem ficar instalados.</span></li>
+      </ul>
+    </div>
+  </section>
+
   <section id="guia">
     <div class="wrap">
       <p class="label" data-en="First chapter">Primeiro capítulo</p>
       <h2 data-en="How do you want to translate?">Como você quer traduzir?</h2>
-      <p data-en="Choose a setup to see the steps. Apply it on your phone in Settings › Translation.">Escolha uma opção para ver os passos. No celular, abra Configurações › Tradução.</p>
+      <p data-en="Choose a setup to see the steps. On the phone, open Settings › Translation.">Escolha uma opção para ver os passos. No celular, abra Configurações › Tradução.</p>
       <div class="choices">
         <button type="button" aria-pressed="true" data-mode="local" data-en="Offline · No account">Offline · Sem conta</button>
         <button type="button" aria-pressed="false" data-mode="gemini" data-en="Gemini · With images">Gemini · Com imagens</button>
         <button type="button" aria-pressed="false" data-mode="text" data-en="Other services">Outros serviços</button>
       </div>
-      <ol id="steps" aria-live="polite"></ol>
-      <p class="note" data-en="For Japanese raws, use the “Japanese raws” quick setups: they read with charspot, a first download of about 55 MB. For better English recognition, try PP-OCRv6. ML Kit + Baberu requires the local detector and a first download of about 158 MB.">Para raws em japonês, use as opções rápidas “Raw em japonês”: elas leem com o charspot, que baixa cerca de 55 MB no primeiro uso. Se o app trocar letras em inglês, experimente o PP-OCRv6. O ML Kit + Baberu exige o detector local e baixa cerca de 158 MB no primeiro uso.</p>
-      <a id="manual" href="https://github.com/LirouVictor/mihonwt/blob/main/docs/TRADUCAO.md" data-en="Read the guide">Ver o guia completo</a>
+      <ol id="steps" class="steps" aria-live="polite"></ol>
+      <p class="note" data-en="Quick setups translate into the app’s language. To read in another one, change Translation language right below them. Japanese raws use the charspot reader, a first download of about 55 MB.">As opções rápidas traduzem para o idioma do app. Para ler em outro, troque Idioma da tradução logo abaixo delas. Raws em japonês usam o leitor charspot, que baixa cerca de 55 MB no primeiro uso.</p>
+      <a id="manual" href="https://github.com/LirouVictor/mihonwt/blob/main/docs/TRADUCAO.md" data-en="Read the full guide">Ver o guia completo</a>
     </div>
   </section>
+
   <section class="wrap faq" id="duvidas">
     <h2 data-en="Frequently asked questions">Dúvidas frequentes</h2>
     <details><summary data-en="Which languages can I read?">Quais idiomas posso escolher?</summary>
-    <p data-en="Start with an English chapter or a Japanese raw from an online source. Translate to Brazilian Portuguese, Latin American or European Spanish, French, Italian, German or English. Local imports are not supported for translation.">O capítulo precisa estar em inglês ou japonês e vir de uma fonte online. Traduza para português do Brasil, espanhol latino-americano ou europeu, francês, italiano, alemão ou inglês. A tradução de arquivos locais importados ainda não está disponível.</p></details>
+    <p data-en="The chapter must be in English or Japanese and come from an online source. Translate into Brazilian Portuguese, Latin American or European Spanish, French, Italian, German or English. Locally imported files can’t be translated yet.">O capítulo precisa estar em inglês ou japonês e vir de uma fonte online. Traduza para português do Brasil, espanhol latino-americano ou europeu, francês, italiano, alemão ou inglês. Arquivos locais importados ainda não podem ser traduzidos.</p></details>
     <details><summary data-en="Does translation cost anything?">Preciso pagar para traduzir?</summary>
-    <p data-en="Local translation needs no API key. Online services have their own pricing and limits. Turn off automatic translation while testing.">A tradução local dispensa chave e cobrança por API. Serviços online têm preços e limites próprios. Deixe a tradução automática desligada enquanto testa.</p></details>
+    <p data-en="The app is free and offline translation needs no key. Online services have their own pricing and limits, and several have free tiers. Turn off automatic translation while testing.">O app é gratuito e a tradução offline dispensa chave. Serviços online têm preços e limites próprios, e vários têm cota gratuita. Deixe a tradução automática desligada enquanto testa.</p></details>
     <details><summary data-en="What leaves my phone?">O que sai do meu celular?</summary>
-    <p data-en="Gemini translation sends text and page images. Remote review may also send data. The glossary can look up series titles online. For zero network traffic, download pages and models, disable review and disconnect. Only enter keys in the app.">O Gemini recebe texto e imagens ao traduzir. A revisão remota também pode enviar dados. O glossário pode consultar títulos online. Para evitar tráfego, baixe as páginas e os modelos, desligue a revisão e desconecte o aparelho. Insira chaves apenas no app.</p></details>
-    <details><summary data-en="Which setup was tested?">Qual combinação foi testada?</summary>
-    <p data-en="In one 19-page desktop test with Ascon and PP-OCRv6, 94 regions matched blocks from an older export. Of those, 88 agreed after ignoring punctuation, spaces and case. This measures agreement, not accuracy or Android speed.">Em um teste de 19 páginas no computador com Ascon e PP-OCRv6, 94 regiões corresponderam a blocos de uma exportação antiga. Dessas, 88 coincidiram ao desconsiderar pontuação, espaços e maiúsculas. O teste mede concordância. A precisão e a velocidade no Android ainda precisam de avaliação.</p></details>
+    <p data-en="Gemini receives text and page images. DeepL and the other services receive text. The glossary can look up series titles online. For zero network traffic, download pages and models, turn off review and disconnect. Only enter keys in the app.">O Gemini recebe texto e imagens das páginas. DeepL e os outros serviços recebem texto. O glossário pode consultar títulos online. Para não usar a rede, baixe as páginas e os modelos, desligue a revisão e desconecte o aparelho. Insira chaves apenas no app.</p></details>
+    <details><summary data-en="What if a bubble comes out wrong?">E se um balão sair errado?</summary>
+    <p data-en="Tap the translation icon in the reader to go back to the original page. You can translate the chapter again, try another text reader or service, or use tap mode. Report what you saw on GitHub, with a screenshot and no API keys.">Toque no ícone de tradução do leitor para voltar à página original. Dá para traduzir o capítulo de novo, trocar quem lê o texto ou o serviço, ou usar o modo de toque. Relate o que viu no GitHub, com um print e sem chaves de API.</p></details>
     <details><summary data-en="Can I keep Mihon installed?">Posso manter o Mihon instalado?</summary>
     <p data-en="Yes. MihonWT is an independent fork with its own package. It does not host comics.">Sim. O MihonWT é um fork independente e tem seu próprio pacote de instalação. O app não hospeda quadrinhos.</p></details>
   </section>
 </main>
-<footer><div class="wrap"><strong>MihonWT</strong><a href="https://github.com/LirouVictor/mihonwt/issues" data-en="Report an issue">Relatar problema</a><a href="https://github.com/LirouVictor/mihonwt/blob/main/LICENSE">Apache 2.0</a></div></footer>
+<footer><div class="wrap"><strong>MihonWT</strong><span class="wide" data-en="An independent fork of Mihon">Um fork independente do Mihon</span><a href="https://github.com/LirouVictor/mihonwt/issues" data-en="Report an issue">Relatar problema</a><a href="https://github.com/LirouVictor/mihonwt/blob/main/LICENSE">Apache 2.0</a></div></footer>
 </body>
 </html>
