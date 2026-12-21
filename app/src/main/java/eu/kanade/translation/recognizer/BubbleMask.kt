@@ -315,7 +315,13 @@ fun List<TranslationBlock>.withOverlapsJoined(): MutableList<TranslationBlock> {
         }
         val earlier = joined[i]
         val text = earlier.text + "\n" + block.text
-        joined[i] = if (earlier.bubble.isEmpty() && block.bubble.isEmpty()) {
+        val letterRatio = max(earlier.symHeight, block.symHeight) / min(earlier.symHeight, block.symHeight)
+        joined[i] = if (earlier.bubble.isEmpty() && block.bubble.isEmpty() && letterRatio > MAX_JOINED_LETTER_RATIO) {
+            // Lettering of another size is other text, as art read as a few huge letters around a caption, and the
+            // translation takes the place and size of the one with more of the text
+            val main = maxOf(earlier, block, compareBy { it.text.count(Char::isLetterOrDigit) })
+            main.copy(text = text)
+        } else if (earlier.bubble.isEmpty() && block.bubble.isEmpty()) {
             val left = min(earlier.x, block.x)
             val top = min(earlier.y, block.y)
             earlier.copy(
@@ -386,6 +392,8 @@ private fun BooleanArray.surrounds(cols: Int, left: Int, top: Int, right: Int, b
     }
     return above && below && before && after
 }
+
+private const val MAX_JOINED_LETTER_RATIO = 1.5f
 
 private fun TranslationBlock.overlapsMostOf(other: TranslationBlock): Boolean {
     val overlapWidth = min(x + width, other.x + other.width) - max(x, other.x)

@@ -266,6 +266,21 @@ class BubbleMaskTest {
     }
 
     @Test
+    fun `a caption joined to art read as huge letters keeps its own place and size`() {
+        // Jujutsu Kaisen 271 p.7: a caption over a tower, whose windows were read as five letters half a page tall
+        val caption = block(882f, 678f, 92f, 192f).copy(text = "最上階までの高さは150M強", symHeight = 19.6f)
+        val tower = block(708f, 188f, 209f, 775f).copy(text = "〜ーダい出", symHeight = 49.5f)
+
+        val joined = listOf(tower, caption).withOverlapsJoined().single()
+
+        assertEquals("〜ーダい出\n最上階までの高さは150M強", joined.text)
+        assertEquals(
+            listOf(882f, 678f, 92f, 192f, 19.6f),
+            listOf(joined.x, joined.y, joined.width, joined.height, joined.symHeight),
+        )
+    }
+
+    @Test
     fun `letters outside a bubble joined to one are painted over`() {
         val note = block(100f, 100f, 60f, 30f).copy(text = "(NOTE)")
         val text = block(100f, 100f, 140f, 100f).copy(text = "THIS BODY", bubble = listOf(Area(90f, 90f, 160f, 120f)))
