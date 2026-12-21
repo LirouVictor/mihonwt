@@ -117,6 +117,9 @@ enum class OcrEngine {
 
     /** manga-ocr-charspot reading each bubble the detector finds, for Japanese manga. */
     CHARSPOT,
+
+    /** Hayai OCR reading each bubble the detector finds, for Japanese manga: more accurate than charspot but slower. */
+    HAYAI,
 }
 
 /** Typeface of the translated text in the reader, with its [displayName]. */

@@ -22,16 +22,14 @@ import kotlin.math.round
 import kotlin.math.roundToInt
 
 /**
- * On-device OCR with PaddleOCR's PP-OCRv6 small models, under the Apache License 2.0: a detector finds each line of
- * text on the page and a recognizer reads it. It reads comic lettering far better than ML Kit, which was made for
- * photos and documents. Its models, about 31 MB, are downloaded the first time from PaddlePaddle/PP-OCRv6_small_det_onnx
- * at revision [DETECTOR_REVISION] and PaddlePaddle/PP-OCRv6_small_rec_onnx at revision [RECOGNIZER_REVISION], whose
- * characters, from its inference.yml, come with the app.
+ * On-device OCR with PaddleOCR's PP-OCRv6 models, under the Apache License 2.0: a detector finds each line of text on
+ * the page and a recognizer reads it. The [PaddleModels] it reads with are downloaded the first time.
  */
 class PaddleOcr private constructor(
     private val detector: OrtSession,
     private val recognizer: OrtSession,
     private val characters: List<String>,
+    private val models: PaddleModels,
 ) : Closeable {
 
     /** Returns the words on [page], at its coordinates, with lines numbered from [firstLine]. */
@@ -47,7 +45,12 @@ class PaddleOcr private constructor(
         val pixels = IntArray(width * height)
         input.getPixels(pixels, 0, width, 0, 0, width, height)
         if (input !== page) input.recycle()
-        val probabilities = run(detector, normalized(pixels, width, height, width), height, width)
+        val normalizedPixels = if (models.imageNetDetector) {
+            imageNetNormalized(pixels, width, height)
+        } else {
+            normalized(pixels, width, height, width)
+        }
+        val probabilities = run(detector, normalizedPixels, height, width)
         return textLines(probabilities, width, height, page.width, page.height)
     }
 
@@ -129,25 +132,6 @@ class PaddleOcr private constructor(
     )
 
     companion object {
-        const val DETECTOR_REVISION = "28fe5895c24fd108c19eb3e8479f4ab385fbfc62"
-        const val RECOGNIZER_REVISION = "b8f84f0b80c529de40b4fbb3544b84fa7233a513"
-
-        private const val DIR = "ppocrv6-small"
-        private const val DETECTOR_FILE = "det.onnx"
-        private const val RECOGNIZER_FILE = "rec.onnx"
-        private const val CHARACTERS_ASSET = "ppocrv6_keys.txt"
-
-        private val FILES = mapOf(
-            DETECTOR_FILE to ModelFile(
-                "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx/resolve/$DETECTOR_REVISION/inference.onnx",
-                9_880_512L,
-            ),
-            RECOGNIZER_FILE to ModelFile(
-                "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/$RECOGNIZER_REVISION/inference.onnx",
-                21_159_378L,
-            ),
-        )
-
         private const val REC_HEIGHT = 48
 
         // PaddleOCR pads lines to 320, but short ones read as well and much faster padded less on comic pages
@@ -157,42 +141,116 @@ class PaddleOcr private constructor(
         private const val MAX_REC_WIDTH = 3200
         private const val VERTICAL_RATIO = 1.5f
 
-        /** Whether its models are on the device, so loading it won't download them. */
-        fun isDownloaded(context: Context) = FILES.all { (name, model) -> file(context, name).length() == model.size }
+        /** Whether the [models] are on the device, so loading them won't download them. */
+        fun isDownloaded(context: Context, models: PaddleModels = PaddleModels.SMALL) =
+            models.files.all { (name, model) -> file(context, models, name).length() == model.size }
 
-        /** How many bytes its downloaded models take. */
-        fun downloadedBytes(context: Context) =
-            File(context.noBackupFilesDir, DIR).walk().filter { it.isFile }.sumOf { it.length() }
+        /** How many bytes the downloaded [models] take. */
+        fun downloadedBytes(context: Context, models: PaddleModels = PaddleModels.SMALL) =
+            File(context.noBackupFilesDir, models.dir).walk().filter { it.isFile }.sumOf { it.length() }
 
-        /** Deletes its downloaded models, so the next chapter read with it downloads them again. */
-        fun delete(context: Context) = File(context.noBackupFilesDir, DIR).deleteRecursively()
+        /** Deletes the downloaded [models], so the next chapter read with them downloads them again. */
+        fun delete(context: Context, models: PaddleModels = PaddleModels.SMALL) =
+            File(context.noBackupFilesDir, models.dir).deleteRecursively()
 
-        /** Loads the models, first downloading those that aren't on the device yet. */
-        suspend fun load(context: Context): PaddleOcr = withContext(Dispatchers.IO) {
-            FILES.forEach { (name, model) ->
-                val file = file(context, name)
-                if (file.length() != model.size) downloadModelFile(model.url, model.size, file)
+        /** Loads the [models], first downloading those that aren't on the device yet. */
+        suspend fun load(context: Context, models: PaddleModels = PaddleModels.SMALL): PaddleOcr =
+            withContext(Dispatchers.IO) {
+                models.files.forEach { (name, model) ->
+                    val file = file(context, models, name)
+                    if (file.length() != model.size) downloadModelFile(model.url, model.size, file)
+                }
+                val environment = OrtEnvironment.getEnvironment()
+
+                // Without XNNPACK, which crashed the app on a phone in the middle of reading a page's lines, whose
+                // sizes change on every run unlike the bubble detector's
+                fun session(name: String): OrtSession = environment.createSession(
+                    file(context, models, name).path,
+                    ortSessionOptions(xnnpack = false),
+                )
+                val characterLines = if (models.files.containsKey(CHARACTERS_FILE)) {
+                    file(context, models, CHARACTERS_FILE).readLines()
+                } else {
+                    context.assets.open(CHARACTERS_ASSET).bufferedReader().readLines()
+                }
+                // The recognizer's classes are a blank, the characters of the file and a space
+                val characters = listOf("") + characterLines.filter { it.isNotEmpty() } + listOf(" ")
+                PaddleOcr(session(DETECTOR_FILE), session(RECOGNIZER_FILE), characters, models)
             }
-            val environment = OrtEnvironment.getEnvironment()
 
-            // Without XNNPACK, which crashed the app on a phone in the middle of reading a page's lines, whose
-            // sizes change on every run unlike the bubble detector's
-            fun session(name: String): OrtSession = environment.createSession(
-                file(context, name).path,
-                ortSessionOptions(xnnpack = false),
-            )
-            // The recognizer's classes are a blank, the characters of the file and a space
-            val characters = listOf("") +
-                context.assets.open(CHARACTERS_ASSET).bufferedReader().readLines().filter { it.isNotEmpty() } +
-                listOf(" ")
-            PaddleOcr(session(DETECTOR_FILE), session(RECOGNIZER_FILE), characters)
-        }
-
-        private fun file(context: Context, name: String) = File(context.noBackupFilesDir, "$DIR/$name")
-
-        private class ModelFile(val url: String, val size: Long)
+        private fun file(context: Context, models: PaddleModels, name: String) =
+            File(context.noBackupFilesDir, "${models.dir}/$name")
     }
 }
+
+/**
+ * The PP-OCRv6 models [PaddleOcr] can read with, kept in [dir]. A detector that [imageNetDetector] takes the page
+ * normalized as in ImageNet, like PaddleOCR's own pipeline, rather than from -1 to 1.
+ */
+enum class PaddleModels(
+    internal val dir: String,
+    internal val files: Map<String, ModelFile>,
+    internal val imageNetDetector: Boolean,
+) {
+    /**
+     * PaddlePaddle's small models, about 31 MB, from PaddlePaddle/PP-OCRv6_small_det_onnx at revision
+     * [SMALL_DETECTOR_REVISION] and PaddlePaddle/PP-OCRv6_small_rec_onnx at revision [SMALL_RECOGNIZER_REVISION],
+     * whose characters, from its inference.yml, come with the app. They read comic lettering far better than ML Kit,
+     * which was made for photos and documents.
+     */
+    SMALL(
+        "ppocrv6-small",
+        mapOf(
+            DETECTOR_FILE to ModelFile(
+                "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx/resolve/$SMALL_DETECTOR_REVISION/" +
+                    "inference.onnx",
+                9_880_512L,
+            ),
+            RECOGNIZER_FILE to ModelFile(
+                "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/$SMALL_RECOGNIZER_REVISION/" +
+                    "inference.onnx",
+                21_159_378L,
+            ),
+        ),
+        imageNetDetector = false,
+    ),
+
+    /**
+     * Kellenok's PP-OCRv6_manga, trained on Japanese manga, about 23 MB with its characters, from
+     * Kellenok/PP-OCRv6_manga at revision [MANGA_REVISION]. It reads the numbers set sideways in vertical text that
+     * charspot loses digits of.
+     */
+    MANGA(
+        "ppocrv6-manga-${MANGA_REVISION.take(8)}",
+        mapOf(
+            DETECTOR_FILE to ModelFile(
+                "https://huggingface.co/Kellenok/PP-OCRv6_manga/resolve/$MANGA_REVISION/det/manga_det.onnx",
+                1_816_958L,
+            ),
+            RECOGNIZER_FILE to ModelFile(
+                "https://huggingface.co/Kellenok/PP-OCRv6_manga/resolve/$MANGA_REVISION/rec/manga_rec.onnx",
+                21_334_702L,
+            ),
+            CHARACTERS_FILE to ModelFile(
+                "https://huggingface.co/Kellenok/PP-OCRv6_manga/resolve/$MANGA_REVISION/ppocrv6_dict.txt",
+                76_327L,
+            ),
+        ),
+        imageNetDetector = true,
+    ),
+}
+
+/** A model file to download from [url], [size] bytes long. */
+internal class ModelFile(val url: String, val size: Long)
+
+private const val SMALL_DETECTOR_REVISION = "28fe5895c24fd108c19eb3e8479f4ab385fbfc62"
+private const val SMALL_RECOGNIZER_REVISION = "b8f84f0b80c529de40b4fbb3544b84fa7233a513"
+private const val MANGA_REVISION = "d65838996a00ef6b1c73ca3a700d7a8c5fbbef8a"
+
+private const val DETECTOR_FILE = "det.onnx"
+private const val RECOGNIZER_FILE = "rec.onnx"
+private const val CHARACTERS_FILE = "characters.txt"
+private const val CHARACTERS_ASSET = "ppocrv6_keys.txt"
 
 /** A box at page coordinates. */
 internal data class Box(val left: Float, val top: Float, val right: Float, val bottom: Float) {
@@ -238,6 +296,25 @@ internal fun normalized(pixels: IntArray, width: Int, height: Int, planeWidth: I
     }
     return input
 }
+
+/**
+ * Returns the [pixels] of an image of [width] by [height] in blue, green, red planes normalized with ImageNet's means
+ * and deviations, taken in that order as PaddleOCR does with the images OpenCV gives it.
+ */
+internal fun imageNetNormalized(pixels: IntArray, width: Int, height: Int): FloatArray {
+    val plane = width * height
+    val input = FloatArray(3 * plane)
+    for (i in 0..<plane) {
+        val color = pixels[i]
+        input[i] = ((color and 0xFF) / 255f - IMAGENET_MEAN[0]) / IMAGENET_DEVIATION[0]
+        input[plane + i] = ((color shr 8 and 0xFF) / 255f - IMAGENET_MEAN[1]) / IMAGENET_DEVIATION[1]
+        input[2 * plane + i] = ((color shr 16 and 0xFF) / 255f - IMAGENET_MEAN[2]) / IMAGENET_DEVIATION[2]
+    }
+    return input
+}
+
+private val IMAGENET_MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
+private val IMAGENET_DEVIATION = floatArrayOf(0.229f, 0.224f, 0.225f)
 
 /**
  * Returns the lines of text in the detector's [probabilities] of text, a map of [width] by [height], at the

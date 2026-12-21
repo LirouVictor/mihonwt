@@ -33,6 +33,16 @@ class TextCorrectionTest {
     }
 
     @Test
+    fun `a Japanese fix may swap kana for kanji and restore digits`() {
+        assertTrue(isCorrectionOf("最上階までの高さは10M強", "最上階までの高さは150M強"))
+        assertTrue(isCorrectionOf("一階のオートロックや非常口は伊地知さんと窓いの人が張ってる", "一階のオートロックや非常口は伊地知さんと窓の人が張ってる"))
+        assertTrue(isCorrectionOf("聡い仲間た、", "聡い仲間だ、"))
+        assertTrue(isCorrectionOf("ちょっと厄介かもた", "ちょっと厄介かもな"))
+        assertTrue(isCorrectionOf("そうかもしれない", "ソウかもしれない"))
+        assertFalse(isCorrectionOf("WHERE IS IT", "WHERE IS イット"))
+    }
+
+    @Test
     fun `other text or nothing isn't`() {
         assertFalse(isCorrectionOf("HEY! LOOK!", "WE FOUND 'IM!"))
         assertFalse(isCorrectionOf("MOMMY", ""))

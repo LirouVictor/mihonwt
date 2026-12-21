@@ -1,0 +1,15 @@
+{
+  "uniqueId": "huggingface.co:JustANormalTinkerer:hayai-ocr-v2.7-supernova",
+  "artifactVersion": "v2.7 Supernova int4 ONNX (22f62c7)",
+  "name": "Hayai OCR",
+  "description": "A model that reads the text of one manga bubble from its image, downloaded as an optional reader for Japanese raws.",
+  "website": "https://huggingface.co/JustANormalTinkerer/hayai-ocr-v2.7-supernova",
+  "developers": [
+    {
+      "name": "JustANormalTinkerer"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

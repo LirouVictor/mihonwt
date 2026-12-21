@@ -54,8 +54,8 @@ idioma do app. Para outro idioma, troque **Idioma da tradução** logo abaixo.
 | --- | --- | --- |
 | Ler mangá em inglês sem criar conta | **Mangá em inglês, offline** | Conecte-se ao Wi-Fi no primeiro uso para baixar o modelo de idioma. |
 | Ler mangá em inglês com o contexto das páginas | **Mangá em inglês, Gemini** | Toque no atalho do Google AI Studio, crie a chave, volte ao app, cole em **Chave da API** e confira **Modelo**. |
-| Ler raw em japonês sem criar conta | **Raw em japonês, offline** | Conecte-se ao Wi-Fi no primeiro uso: o app baixa o leitor de japonês (cerca de 55 MB) e o modelo de idioma. |
-| Ler raw em japonês com o contexto das páginas | **Raw em japonês, Gemini** | Configure a chave como no Gemini acima. O primeiro uso baixa o leitor de japonês (cerca de 55 MB). |
+| Ler raw em japonês sem criar conta | **Raw em japonês, offline** | Conecte-se ao Wi-Fi no primeiro uso: o app baixa o leitor de japonês (cerca de 78 MB) e o modelo de idioma. |
+| Ler raw em japonês com o contexto das páginas | **Raw em japonês, Gemini** | Configure a chave como no Gemini acima. O primeiro uso baixa o leitor de japonês (cerca de 78 MB). |
 
 As opções desligam a tradução ao baixar e a do próximo capítulo. As chaves e os modelos salvos são preservados.
 Para configurar à mão, siga o [guia de tradução](docs/TRADUCAO.md).
@@ -110,7 +110,9 @@ O módulo de tradução começou no [TachiyomiAT](https://github.com/mannu691/Ta
 [manga-ocr-charspot](https://huggingface.co/muscgab/manga-ocr-charspot-small) de muscgab (modelo livre só para
 uso não comercial, CC BY-NC-SA 4.0), [Ascon Bubble](https://huggingface.co/drmzero/ascon-bubble) de drmzero,
 treinado a partir do [detector de ogkalu](https://huggingface.co/ogkalu/comic-text-and-bubble-detector), que o app
-também baixa para raws em japonês,
+também baixa para raws em japonês, [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) de Kellenok,
+que relê os números em japonês, [Hayai OCR](https://huggingface.co/JustANormalTinkerer/hayai-ocr-v2.7-supernova) de
+JustANormalTinkerer, leitor opcional de japonês,
 [ONNX Runtime](https://onnxruntime.ai/), [SCOWL](http://wordlist.aspell.net/) e
 [Comic Neue](https://github.com/crozynski/comicneue). As licenças estão em **Mais › Sobre**.
 

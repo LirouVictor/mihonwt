@@ -17,6 +17,7 @@ import ca.mpreg.imagedecoder.ImageDecoder
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.hippo.unifile.UniFile
+import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -44,12 +45,15 @@ import eu.kanade.translation.model.joinLines
 import eu.kanade.translation.model.onlinePageName
 import eu.kanade.translation.recognizer.BaberuOcr
 import eu.kanade.translation.recognizer.BubbleDetector
+import eu.kanade.translation.recognizer.BubbleReader
 import eu.kanade.translation.recognizer.CharspotOcr
+import eu.kanade.translation.recognizer.HayaiOcr
 import eu.kanade.translation.recognizer.JoinedTextFinder
 import eu.kanade.translation.recognizer.Letter
 import eu.kanade.translation.recognizer.LightPixels
 import eu.kanade.translation.recognizer.OcrSpelling
 import eu.kanade.translation.recognizer.OgkaluDetector
+import eu.kanade.translation.recognizer.PaddleModels
 import eu.kanade.translation.recognizer.PaddleOcr
 import eu.kanade.translation.recognizer.TextBox
 import eu.kanade.translation.recognizer.TextFinder
@@ -77,10 +81,12 @@ import eu.kanade.translation.recognizer.lightPixels
 import eu.kanade.translation.recognizer.median
 import eu.kanade.translation.recognizer.outermostBoxes
 import eu.kanade.translation.recognizer.paintedToEdge
+import eu.kanade.translation.recognizer.readingOrderText
 import eu.kanade.translation.recognizer.splitTranslation
 import eu.kanade.translation.recognizer.stackedLetters
 import eu.kanade.translation.recognizer.stackedWordBreakBefore
 import eu.kanade.translation.recognizer.withBackground
+import eu.kanade.translation.recognizer.withDigitsFrom
 import eu.kanade.translation.recognizer.withOverlapsJoined
 import eu.kanade.translation.recognizer.withToneBubble
 import eu.kanade.translation.recognizer.withoutStrayMarks
@@ -341,13 +347,9 @@ class ChapterTranslator(
                 provider.getTranslationFileName(translation.chapter.name, translation.chapter.scanlator)
             val seenWords = provider.getSeenWords(mangaDir).toMutableMap()
             val readWords = ConcurrentHashMap.newKeySet<String>()
-            // A translator that reads the pages fixes OCR's mistakes itself, and reviewers only fix English
-            val correctors = if (
-                !translator.readsImages &&
-                source == SourceLanguage.ENGLISH &&
-                translationPreferences.correctText.get()
-            ) {
-                reviewers()
+            // A translator that reads the pages fixes OCR's mistakes itself
+            val correctors = if (!translator.readsImages && translationPreferences.correctText.get()) {
+                reviewers(source)
             } else {
                 emptyList()
             }
@@ -378,11 +380,15 @@ class ChapterTranslator(
                         // Baberu only rereads bubbles the detector found
                         val baberu = detector?.let { baberuOcr() }
                         if (baberu != null) models.markBaberuUsed()
-                        val charspot = detector?.let { charspotOcr() }
-                        if (charspot != null) models.markCharspotUsed()
-                        val ogkalu = charspot?.let { ogkaluDetector() }
+                        val bubbleReader = detector?.let { bubbleReader() }
+                        val ogkalu = bubbleReader?.let { ogkaluDetector() }
                         if (ogkalu != null) models.markOgkaluUsed()
-                        // charspot reads only what the detectors find, and ogkalu finds captions over the art that
+                        // charspot loses digits of numbers set sideways in columns, which Hayai keeps
+                        val digitReader = bubbleReader
+                            ?.takeIf { translationPreferences.ocrEngine.get() == OcrEngine.CHARSPOT }
+                            ?.let { mangaDigitReader() }
+                        if (digitReader != null) models.markMangaDigitsUsed()
+                        // Bubble readers read only what the detectors find, and ogkalu finds captions over the art that
                         // the app's detector misses on Japanese pages
                         val finder = if (detector != null && ogkalu != null) {
                             JoinedTextFinder(detector, ogkalu)
@@ -391,7 +397,10 @@ class ChapterTranslator(
                         }
                         times.ocrEngine = context.stringResource(
                             when {
-                                charspot != null -> WTMR.strings.ocr_engine_charspot
+                                bubbleReader != null &&
+                                    translationPreferences.ocrEngine.get() == OcrEngine.HAYAI ->
+                                    WTMR.strings.ocr_engine_hayai
+                                bubbleReader != null -> WTMR.strings.ocr_engine_charspot
                                 ocr != null -> WTMR.strings.ocr_engine_pp_ocr
                                 baberu != null -> WTMR.strings.ocr_engine_baberu
                                 else -> WTMR.strings.ocr_engine_ml_kit
@@ -423,7 +432,8 @@ class ChapterTranslator(
                             finder,
                             ocr,
                             baberu,
-                            charspot,
+                            bubbleReader,
+                            digitReader,
                             fixText,
                             times,
                             joinsSeams = !findsText,
@@ -663,21 +673,19 @@ class ChapterTranslator(
     }
 
     /**
-     * Returns the models that review OCR's English text, each tried when the one before is overloaded or out of
-     * quota. For Gemini, the chosen one, then [REVIEW_FALLBACK_MODEL], which answered in seconds while larger models
+     * Returns the models that review the text OCR read in [source], each tried when the one before is overloaded or
+     * out of quota. For Gemini, the chosen one, then [REVIEW_FALLBACK_MODEL], which answered in seconds while larger models
      * were overloaded; a failed review only leaves OCR's text, so the last one waits less on an overloaded server than
      * translation does. For Groq, its chosen model.
      */
-    private fun reviewers(): List<LanguageModelTranslator> {
+    private fun reviewers(source: SourceLanguage): List<LanguageModelTranslator> {
         val service = reviewService()
         val apiKey = ApiKeyCipher.decrypt(translationPreferences.apiKey(service).get())
         val model = translationPreferences.model(service).get()
         val language = translationPreferences.targetLanguage.get()
         if (apiKey.isBlank() || model.isBlank()) return emptyList()
         if (service == TranslationService.GROQ) {
-            return listOf(
-                OpenAiCompatibleTranslator(service.baseUrl!!, apiKey, model, language, SourceLanguage.ENGLISH),
-            )
+            return listOf(OpenAiCompatibleTranslator(service.baseUrl!!, apiKey, model, language, source))
         }
         val models = listOf(model, REVIEW_FALLBACK_MODEL).distinct()
         return models.mapIndexed { i, it ->
@@ -685,7 +693,7 @@ class ChapterTranslator(
                 apiKey,
                 it,
                 language,
-                SourceLanguage.ENGLISH,
+                source,
                 if (i == models.lastIndex) REVIEW_RETRY_DELAYS else emptyList(),
             )
         }
@@ -736,7 +744,8 @@ class ChapterTranslator(
         detector: TextFinder?,
         paddleOcr: PaddleOcr?,
         baberu: BaberuOcr?,
-        charspot: CharspotOcr?,
+        bubbleReader: BubbleReader?,
+        digitReader: PaddleOcr?,
         fixText: (String) -> String,
         times: Times,
         joinsSeams: Boolean,
@@ -767,7 +776,7 @@ class ChapterTranslator(
                     val ocr = try {
                         when {
                             // It reads the detector's boxes once they are found
-                            charspot != null -> emptyList<Word>() to 1f
+                            bubbleReader != null -> emptyList<Word>() to 1f
                             paddleOcr != null -> paddleOcr.read(bitmap) to 1f
                             else -> readWithMlKit(bitmap)
                         }
@@ -780,11 +789,11 @@ class ChapterTranslator(
                 val pixels = bitmap.lightPixels()
                 times.bubbles.addAndGet(bubblesStart.elapsedNow().inWholeMilliseconds)
                 val (pageWords, ocrScale) = ocr
-                var words = if (charspot != null) {
-                    val charspotStart = TimeSource.Monotonic.markNow()
+                var words = if (bubbleReader != null) {
+                    val readerStart = TimeSource.Monotonic.markNow()
                     outermostBoxes(textBoxes.orEmpty())
-                        .mapIndexedNotNull { line, box -> readBox(bitmap, box, charspot, line) }
-                        .also { times.ocr.addAndGet(charspotStart.elapsedNow().inWholeMilliseconds) }
+                        .mapIndexedNotNull { line, box -> readBox(bitmap, box, bubbleReader, digitReader, line, times) }
+                        .also { times.ocr.addAndGet(readerStart.elapsedNow().inWholeMilliseconds) }
                 } else {
                     val stackedStart = TimeSource.Monotonic.markNow()
                     val withStacked = textBoxes?.let { withStackedText(bitmap, it, pageWords, pixels, paddleOcr) }
@@ -793,7 +802,7 @@ class ChapterTranslator(
                     times.reread.addAndGet(stackedMs)
                     withStacked ?: pageWords
                 }
-                textBoxes?.takeIf { charspot == null }?.let { boxesWithoutWords(it, words) }?.forEach { box ->
+                textBoxes?.takeIf { bubbleReader == null }?.let { boxesWithoutWords(it, words) }?.forEach { box ->
                     val rereadStart = TimeSource.Monotonic.markNow()
                     val firstLine = (words.maxOfOrNull { it.line } ?: -1) + 1
                     words = words + if (paddleOcr != null) {
@@ -1129,7 +1138,11 @@ class ChapterTranslator(
 
     private var charspotOcr: CharspotOcr? = null
 
+    private var hayaiOcr: HayaiOcr? = null
+
     private var ogkalu: OgkaluDetector? = null
+
+    private var mangaDigitReader: PaddleOcr? = null
 
     private val spelling by lazy { OcrSpelling.load(context) }
 
@@ -1184,23 +1197,72 @@ class ChapterTranslator(
     }
 
     /**
-     * Returns manga-ocr-charspot when it is chosen to read the bubbles, loading it the first time, which downloads its
-     * model. When it can't be loaded, as without a connection, says why and returns null, so PP-OCRv6's reading stays.
+     * Returns the model chosen to read the bubbles, manga-ocr-charspot or Hayai, loading it the first time, which
+     * downloads it. When it can't be loaded, as without a connection, says why and returns null, so ML Kit reads the
+     * chapter.
      */
-    private suspend fun charspotOcr(): CharspotOcr? {
-        if (translationPreferences.ocrEngine.get() != OcrEngine.CHARSPOT) return null
-        charspotOcr?.let { return it }
-        if (!CharspotOcr.isDownloaded(context)) {
-            val message = context.stringResource(WTMR.strings.translation_charspot_downloading)
+    private suspend fun bubbleReader(): BubbleReader? = when (translationPreferences.ocrEngine.get()) {
+        OcrEngine.CHARSPOT -> {
+            val charspot = charspotOcr ?: loadBubbleReader(
+                isDownloaded = CharspotOcr.isDownloaded(context),
+                downloading = WTMR.strings.translation_charspot_downloading,
+                unavailable = WTMR.strings.translation_charspot_unavailable,
+            ) { CharspotOcr.load(context) }?.also { charspotOcr = it }
+            charspot?.also { models.markCharspotUsed() }
+        }
+        OcrEngine.HAYAI -> {
+            val hayai = hayaiOcr ?: loadBubbleReader(
+                isDownloaded = HayaiOcr.isDownloaded(context),
+                downloading = WTMR.strings.translation_hayai_downloading,
+                unavailable = WTMR.strings.translation_hayai_unavailable,
+            ) { HayaiOcr.load(context) }?.also { hayaiOcr = it }
+            hayai?.also { models.markHayaiUsed() }
+        }
+        else -> null
+    }
+
+    /**
+     * Returns what [load] loads, first saying it is [downloading] when it is not on the device, or null after saying
+     * why it is [unavailable].
+     */
+    private suspend fun <T : BubbleReader> loadBubbleReader(
+        isDownloaded: Boolean,
+        downloading: StringResource,
+        unavailable: StringResource,
+        load: suspend () -> T,
+    ): T? {
+        if (!isDownloaded) {
+            val message = context.stringResource(downloading)
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
         }
         return try {
-            CharspotOcr.load(context).also { charspotOcr = it }
+            load()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.ERROR, e)
+            val message = context.stringResource(unavailable, e.message ?: e.toString())
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+            null
+        }
+    }
+
+    /**
+     * Returns PP-OCRv6_manga to read numbers again on Japanese pages, loading it the first time, which downloads its
+     * models. When it can't be loaded, says why and returns null, so charspot's numbers stay as read.
+     */
+    private suspend fun mangaDigitReader(): PaddleOcr? {
+        mangaDigitReader?.let { return it }
+        if (!PaddleOcr.isDownloaded(context, PaddleModels.MANGA)) {
+            val message = context.stringResource(WTMR.strings.translation_manga_digits_downloading)
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+        }
+        return try {
+            PaddleOcr.load(context, PaddleModels.MANGA).also { mangaDigitReader = it }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)
             val message = context.stringResource(
-                WTMR.strings.translation_charspot_unavailable,
+                WTMR.strings.translation_manga_digits_unavailable,
                 e.message ?: e.toString(),
             )
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
@@ -1470,12 +1532,30 @@ class ChapterTranslator(
         }
     }
 
-    /** Returns the word [charspot] reads in [box], on line [line], or null when it reads nothing there. */
-    private fun readBox(page: Bitmap, box: TextBox, charspot: CharspotOcr, line: Int): Word? {
-        val reading = readAround(page, box) { charspot.read(it) }
+    /**
+     * Returns the word [reader] reads in [box], on line [line], or null when it reads nothing there. A number in it is
+     * read again by [digitReader], whose digits it takes where the reader lost some.
+     */
+    private fun readBox(
+        page: Bitmap,
+        box: TextBox,
+        reader: BubbleReader,
+        digitReader: PaddleOcr?,
+        line: Int,
+        times: Times,
+    ): Word? {
+        val reading = readAround(page, box) { reader.read(it) }
         if (reading.text.isBlank()) return null
+        val text = if (digitReader != null && reading.text.any { it in '0'..'9' }) {
+            val rereadStart = TimeSource.Monotonic.markNow()
+            val other = readAround(page, box) { readingOrderText(digitReader.read(it)) }
+            times.reread.addAndGet(rereadStart.elapsedNow().inWholeMilliseconds)
+            withDigitsFrom(reading.text, other)
+        } else {
+            reading.text
+        }
         return Word(
-            text = reading.text,
+            text = text,
             x = box.left,
             y = box.top,
             width = box.right - box.left,
