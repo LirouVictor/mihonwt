@@ -61,6 +61,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Improved
 - Translated text over the art outside speech bubbles now sits on a blurred, lightened or darkened copy of the art instead of a flat box, so the drawing stays visible and the original lettering disappears.
 - Translations stay inside speech bubbles drawn with dashed or see-through outlines, which they used to spill out of, and a see-through bubble is blurred inside its outline.
+- Speech bubbles are painted over up to the first letters of the original text, which could stay visible in the corners.
 - Text review before translation now also works for raw Japanese manga, fixing misread characters and numbers the reader cut short.
 - Raw Japanese manga keep their numbers whole, as 100 or 24, even without text review: a small extra reader, downloaded once, reads them again.
 - When an AI service skips some lines, only those are asked for again, so the lines it already translated keep their translation.
