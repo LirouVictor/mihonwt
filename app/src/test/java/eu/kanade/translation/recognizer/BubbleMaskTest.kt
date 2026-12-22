@@ -342,6 +342,24 @@ class BubbleMaskTest {
     }
 
     @Test
+    fun `corners of the text's box past the outline stay unpainted`() {
+        val page = page()
+        val text = block(110f, 80f, 180f, 140f)
+        val words = listOf(Word("何?", 110f, 80f, 180f, 140f, 16f, line = 0, angle = 0f))
+        val others = listOf(text)
+        val pixels = page.pixels()
+
+        val byLight = text.inBubble(width, height, others, pixels, words)!!
+        val byShape = text.inShape(ellipse, byLight, width, height, others, pixels, words)
+
+        listOf(byLight, byShape).forEach { placed ->
+            assertTrue(placed.covers(200f, 150f))
+            assertFalse(placed.covers(114f, 84f))
+            assertFalse(placed.covers(286f, 216f))
+        }
+    }
+
+    @Test
     fun `only outlines a bubble over dark art`() {
         val page = Array(height) { BooleanArray(width) }
         val text = block(160f, 142f, 80f, 16f)
