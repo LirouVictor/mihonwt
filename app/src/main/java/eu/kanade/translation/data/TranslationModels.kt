@@ -5,21 +5,26 @@ import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.TranslateRemoteModel
+import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.translation.TranslationNotifier
 import eu.kanade.translation.recognizer.BaberuOcr
+import eu.kanade.translation.recognizer.BubbleSegmenter
 import eu.kanade.translation.recognizer.CharspotOcr
 import eu.kanade.translation.recognizer.HayaiOcr
+import eu.kanade.translation.recognizer.MobileSam
 import eu.kanade.translation.recognizer.OgkaluDetector
 import eu.kanade.translation.recognizer.PaddleModels
 import eu.kanade.translation.recognizer.PaddleOcr
+import eu.kanade.translation.recognizer.SegmentationModel
 import eu.kanade.translation.translator.OfflineTranslator
 import eu.kanade.translation.translator.SourceLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.translation.BubbleFill
 import tachiyomi.domain.translation.OcrEngine
 import tachiyomi.domain.translation.TargetLanguage
 import tachiyomi.domain.translation.TranslationPreferences
@@ -42,8 +47,9 @@ data class DownloadedModel(
 )
 
 /**
- * The models the app downloads, PP-OCRv6 and its manga version, Baberu, manga-ocr-charspot, Hayai, ogkalu's detector
- * and ML Kit's offline languages, with when each was last used, so those left unused can be deleted. The bubble detector comes with the app and can't be.
+ * The models the app downloads, PP-OCRv6 and its manga version, Baberu, manga-ocr-charspot, Hayai, ogkalu's detector,
+ * those that outline bubbles and ML Kit's offline languages, with when each was last used, so those left unused can be
+ * deleted. The bubble detector comes with the app and can't be.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -54,7 +60,9 @@ class TranslationModels(
 ) {
 
     suspend fun downloaded(): List<DownloadedModel> = withContext(Dispatchers.IO) {
-        listOfNotNull(paddle(), baberu(), charspot(), hayai(), mangaDigits(), ogkalu()) + offlineLanguages()
+        listOfNotNull(paddle(), baberu(), charspot(), hayai(), mangaDigits(), ogkalu()) +
+            BubbleFill.entries.mapNotNull(::bubbleFill) +
+            offlineLanguages()
     }
 
     fun markPaddleUsed() = markUsed(PP_OCR)
@@ -66,6 +74,8 @@ class TranslationModels(
     fun markHayaiUsed() = markUsed(HAYAI)
 
     fun markOgkaluUsed() = markUsed(OGKALU)
+
+    fun markBubbleFillUsed(fill: BubbleFill) = markUsed(BUBBLE_FILL_PREFIX + fill.name)
 
     fun markMangaDigitsUsed() = markUsed(MANGA_DIGITS)
 
@@ -81,6 +91,12 @@ class TranslationModels(
             key == HAYAI -> HayaiOcr.delete(context)
             key == OGKALU -> OgkaluDetector.delete(context)
             key == MANGA_DIGITS -> PaddleOcr.delete(context, PaddleModels.MANGA)
+            key.startsWith(BUBBLE_FILL_PREFIX) -> when (BubbleFill.valueOf(key.removePrefix(BUBBLE_FILL_PREFIX))) {
+                BubbleFill.APP -> Unit
+                BubbleFill.MANGALENS -> BubbleSegmenter.delete(context, SegmentationModel.MANGALENS)
+                BubbleFill.KITSUMED -> BubbleSegmenter.delete(context, SegmentationModel.KITSUMED)
+                BubbleFill.MOBILE_SAM -> MobileSam.delete(context)
+            }
             else -> {
                 val model = TranslateRemoteModel.Builder(key.removePrefix(OFFLINE_PREFIX)).build()
                 Tasks.await(RemoteModelManager.getInstance().deleteDownloadedModel(model))
@@ -189,6 +205,25 @@ class TranslationModels(
         )
     }
 
+    private fun bubbleFill(fill: BubbleFill): DownloadedModel? {
+        val bytes = when (fill) {
+            BubbleFill.APP -> 0L
+            BubbleFill.MANGALENS -> BubbleSegmenter.downloadedBytes(context, SegmentationModel.MANGALENS)
+            BubbleFill.KITSUMED -> BubbleSegmenter.downloadedBytes(context, SegmentationModel.KITSUMED)
+            BubbleFill.MOBILE_SAM -> MobileSam.downloadedBytes(context)
+        }
+        if (bytes == 0L) return null
+        val key = BUBBLE_FILL_PREFIX + fill.name
+        return DownloadedModel(
+            key = key,
+            name = context.stringResource(fill.title()),
+            bytes = bytes,
+            bytesEstimated = false,
+            inUse = preferences.bubbleFill.get() == fill,
+            lastUsed = lastUsed(key),
+        )
+    }
+
     private fun offlineLanguages(): List<DownloadedModel> {
         val downloaded = Tasks.await(
             RemoteModelManager.getInstance().getDownloadedModels(TranslateRemoteModel::class.java),
@@ -228,11 +263,20 @@ class TranslationModels(
         private const val HAYAI = "hayai"
         private const val OGKALU = "ogkalu"
         private const val MANGA_DIGITS = "pp_ocr_manga"
+        private const val BUBBLE_FILL_PREFIX = "bubble_fill_"
         private const val OFFLINE_PREFIX = "mlkit_translate_"
 
         // Google gives this size for each of ML Kit's language models
         private const val OFFLINE_LANGUAGE_BYTES = 30_000_000L
     }
+}
+
+/** The name of what fills the bubbles, as shown in the settings and the chapter's menu. */
+fun BubbleFill.title(): StringResource = when (this) {
+    BubbleFill.APP -> WTMR.strings.bubble_fill_app
+    BubbleFill.MANGALENS -> WTMR.strings.bubble_fill_mangalens
+    BubbleFill.KITSUMED -> WTMR.strings.bubble_fill_kitsumed
+    BubbleFill.MOBILE_SAM -> WTMR.strings.bubble_fill_mobile_sam
 }
 
 /** Returns those of [models] not in use and not used for [TranslationModels.UNUSED_DAYS] days before [now]. */

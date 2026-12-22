@@ -7,6 +7,7 @@
     <string name="action_delete_translation">Excluir tradução</string>
     <string name="translation_failed">Não foi possível traduzir %1$s: %2$s</string>
     <string name="translation_times">Traduzido com %1$s em %2$.1f s.\nLeitura das páginas: %3$.1f s decorridos. Soma por página: abrir imagens %4$.1f s, OCR com %8$s %5$.1f s (dos quais %9$.1f s relendo caixas do detector), detector de balões %6$.1f s, achar balões %7$.1f s.</string>
+    <string name="translation_times_bubble_fill">Contorno dos balões com %1$s: %2$.1f s, já contados em achar balões.</string>
     <string name="translation_times_corrected">Revisão com %5$s: %1$.1f s decorridos (%4$.1f s na soma dos lotes). A revisão alterou %2$d de %3$d blocos.</string>
     <string name="translation_times_batches">Tradução: %1$.1f s decorridos (%2$.1f s na soma dos lotes).</string>
     <string name="translation_times_overlap">O tempo de cada etapa em lotes vai do início do primeiro ao fim do último. As etapas podem se sobrepor.</string>
@@ -104,6 +105,16 @@
     <string name="bubble_finder_gemini_summary">O Gemini acha os balões e legendas na imagem de cada página e os traduz, deixando de fora onomatopeias e placas. Posiciona o texto com menos precisão que o detector.</string>
     <string name="bubble_finder_gemini_unused_summary">Só vale enquanto o Gemini traduz. Com outro serviço, o detector acha os balões.</string>
     <string name="bubble_finder_ocr_summary">O texto lido pelo OCR é agrupado só pelas linhas, sem detector, então as onomatopeias também são traduzidas.</string>
+    <string name="pref_bubble_fill">Preenchimento dos balões</string>
+    <string name="bubble_fill_app">O próprio app</string>
+    <string name="bubble_fill_mangalens">MangaLens</string>
+    <string name="bubble_fill_kitsumed">kitsumed</string>
+    <string name="bubble_fill_mobile_sam">MobileSAM</string>
+    <string name="bubble_fill_app_summary">Segue o branco em volta do texto. O mais rápido, e não baixa nada.</string>
+    <string name="bubble_fill_mangalens_summary">Um modelo treinado em mangá japonês contorna cada balão. Nas páginas de teste, foi o único que achou todos os balões transparentes com contorno regular, e o mais rápido dos três. Baixa cerca de 12 MB na primeira vez. Vale para os capítulos traduzidos a partir de agora. Só para uso não comercial.</string>
+    <string name="bubble_fill_kitsumed_summary">Um modelo contorna cada balão e olha de perto os que não achou na página. O preenchimento mais limpo quando acha o balão, mas perdeu mais balões transparentes e é o mais lento. Baixa cerca de 109 MB na primeira vez. Vale para os capítulos traduzidos a partir de agora.</string>
+    <string name="bubble_fill_mobile_sam_summary">Um modelo geral contorna o que preenche o lugar de cada balão. Bom em balões brancos, mas cortou alguns transparentes nas páginas de teste. Baixa cerca de 45 MB na primeira vez. Vale para os capítulos traduzidos a partir de agora.</string>
+    <string name="translation_bubble_fill_unavailable">%1$s indisponível, o próprio app preenche os balões: %2$s</string>
     <string name="pref_group_translation">Tradução</string>
     <string name="pref_group_reader">No leitor</string>
     <string name="pref_correct_text_summary">O OCR do aparelho lê o texto, e um modelo de linguagem corrige o que ele leu errado antes de o DeepL ou outro tradutor que não vê as páginas traduzir. Não muda quem encontra os balões.</string>

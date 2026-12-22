@@ -20,6 +20,7 @@ import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.translation.data.ApiKeyCipher
 import eu.kanade.translation.data.DownloadedModel
 import eu.kanade.translation.data.TranslationModels
+import eu.kanade.translation.data.title
 import eu.kanade.translation.presentation.ModelPickerDialog
 import eu.kanade.translation.translator.LanguageModelTranslator
 import eu.kanade.translation.translator.PageTranslator
@@ -31,6 +32,7 @@ import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.translation.BubbleFill
 import tachiyomi.domain.translation.BubbleFinder
 import tachiyomi.domain.translation.OcrEngine
 import tachiyomi.domain.translation.TargetLanguage
@@ -198,6 +200,19 @@ data object SettingsTranslationScreen : SearchableSettings {
                             }
                         },
                     ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = translationPreferences.bubbleFill,
+                        entries = BubbleFill.entries.associateWith { stringResource(it.title()) },
+                        title = stringResource(WTMR.strings.pref_bubble_fill),
+                        subtitleProvider = { fill, _ ->
+                            when (fill) {
+                                BubbleFill.APP -> stringResource(WTMR.strings.bubble_fill_app_summary)
+                                BubbleFill.MANGALENS -> stringResource(WTMR.strings.bubble_fill_mangalens_summary)
+                                BubbleFill.KITSUMED -> stringResource(WTMR.strings.bubble_fill_kitsumed_summary)
+                                BubbleFill.MOBILE_SAM -> stringResource(WTMR.strings.bubble_fill_mobile_sam_summary)
+                            }
+                        },
+                    ),
                     // Gemini translating already reads the pages, so it would only correct what it then translates
                     Preference.PreferenceItem.SwitchPreference(
                         preference = translationPreferences.correctText,
@@ -307,9 +322,17 @@ data object SettingsTranslationScreen : SearchableSettings {
         val engine by translationPreferences.ocrEngine.collectAsState()
         val service by translationPreferences.service.collectAsState()
         val language by translationPreferences.targetLanguage.collectAsState()
+        val bubbleFill by translationPreferences.bubbleFill.collectAsState()
         var deletions by remember { mutableIntStateOf(0) }
         // Reloaded when a setting changes which model is in use, or one is deleted
-        val models by produceState(emptyList<DownloadedModel>(), engine, service, language, deletions) {
+        val models by produceState(
+            emptyList<DownloadedModel>(),
+            engine,
+            bubbleFill,
+            service,
+            language,
+            deletions,
+        ) {
             value = try {
                 translationModels.downloaded()
             } catch (e: Exception) {

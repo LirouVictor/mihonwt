@@ -36,6 +36,7 @@ import eu.kanade.translation.data.TranslationModels
 import eu.kanade.translation.data.TranslationProvider
 import eu.kanade.translation.data.isGlossaryTerm
 import eu.kanade.translation.data.startingGlossary
+import eu.kanade.translation.data.title
 import eu.kanade.translation.data.withSeriesSpelling
 import eu.kanade.translation.model.Area
 import eu.kanade.translation.model.FoundText
@@ -47,16 +48,20 @@ import eu.kanade.translation.model.onlinePageName
 import eu.kanade.translation.recognizer.BaberuOcr
 import eu.kanade.translation.recognizer.BubbleDetector
 import eu.kanade.translation.recognizer.BubbleReader
+import eu.kanade.translation.recognizer.BubbleSegmenter
+import eu.kanade.translation.recognizer.BubbleShaper
 import eu.kanade.translation.recognizer.CharspotOcr
 import eu.kanade.translation.recognizer.DownloadListener
 import eu.kanade.translation.recognizer.HayaiOcr
 import eu.kanade.translation.recognizer.JoinedTextFinder
 import eu.kanade.translation.recognizer.Letter
 import eu.kanade.translation.recognizer.LightPixels
+import eu.kanade.translation.recognizer.MobileSam
 import eu.kanade.translation.recognizer.OcrSpelling
 import eu.kanade.translation.recognizer.OgkaluDetector
 import eu.kanade.translation.recognizer.PaddleModels
 import eu.kanade.translation.recognizer.PaddleOcr
+import eu.kanade.translation.recognizer.SegmentationModel
 import eu.kanade.translation.recognizer.TextBox
 import eu.kanade.translation.recognizer.TextFinder
 import eu.kanade.translation.recognizer.TextRecognizer
@@ -74,6 +79,7 @@ import eu.kanade.translation.recognizer.fixLetteringMistakes
 import eu.kanade.translation.recognizer.grownIntoBubble
 import eu.kanade.translation.recognizer.inBubble
 import eu.kanade.translation.recognizer.inReadingOrder
+import eu.kanade.translation.recognizer.inShape
 import eu.kanade.translation.recognizer.isCjk
 import eu.kanade.translation.recognizer.isCorrectionOf
 import eu.kanade.translation.recognizer.isStripPiece
@@ -85,6 +91,7 @@ import eu.kanade.translation.recognizer.median
 import eu.kanade.translation.recognizer.outermostBoxes
 import eu.kanade.translation.recognizer.paintedToEdge
 import eu.kanade.translation.recognizer.readingOrderText
+import eu.kanade.translation.recognizer.shapelessText
 import eu.kanade.translation.recognizer.splitTranslation
 import eu.kanade.translation.recognizer.stackedLetters
 import eu.kanade.translation.recognizer.stackedWordBreakBefore
@@ -137,6 +144,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.translation.BubbleFill
 import tachiyomi.domain.translation.BubbleFinder
 import tachiyomi.domain.translation.OcrEngine
 import tachiyomi.domain.translation.TranslationPreferences
@@ -361,6 +369,12 @@ class ChapterTranslator(
             val findsText = translator is LanguageModelTranslator &&
                 translator.readsImages &&
                 translationPreferences.bubbleFinder.get() == BubbleFinder.GEMINI
+            val shaper = bubbleShaper(translation)
+            if (shaper != null) {
+                val fill = translationPreferences.bubbleFill.get()
+                models.markBubbleFillUsed(fill)
+                times.bubbleShaper = context.stringResource(fill.title())
+            }
             val pages = coroutineScope {
                 val recognized = Channel<Pair<String, PageTranslation>>(Channel.UNLIMITED)
                 val ocr = async {
@@ -437,6 +451,7 @@ class ChapterTranslator(
                             baberu,
                             bubbleReader,
                             digitReader,
+                            shaper,
                             fixText,
                             times,
                             joinsSeams = !findsText,
@@ -479,7 +494,9 @@ class ChapterTranslator(
                         if (findsText) {
                             val (found, terms) = (translator as LanguageModelTranslator)
                                 .findText(batch, title, images, known, onRetry)
-                            found.forEach { (name, texts) -> batch.getValue(name).useText(chapterPages, name, texts) }
+                            found.forEach { (name, texts) ->
+                                batch.getValue(name).useText(chapterPages, name, texts, shaper, times)
+                            }
                             foundTerms = terms
                             answered = found.keys
                         }
@@ -568,6 +585,15 @@ class ChapterTranslator(
                         times.reread.get().seconds(),
                     ),
                 )
+                times.bubbleShaper?.let { model ->
+                    appendLine(
+                        context.stringResource(
+                            WTMR.strings.translation_times_bubble_fill,
+                            model,
+                            times.shapes.get().seconds(),
+                        ),
+                    )
+                }
                 if (times.readingReused) {
                     appendLine(context.stringResource(WTMR.strings.translation_times_reused_reading))
                 }
@@ -750,6 +776,7 @@ class ChapterTranslator(
         baberu: BaberuOcr?,
         bubbleReader: BubbleReader?,
         digitReader: PaddleOcr?,
+        shaper: BubbleShaper?,
         fixText: (String) -> String,
         times: Times,
         joinsSeams: Boolean,
@@ -823,14 +850,7 @@ class ChapterTranslator(
                 val page = toPageTranslation(words, bitmap.width, bitmap.height, pixels, textBoxes)
                 val found = page.blocks
                 page.blocks = found
-                    .map {
-                        val placed =
-                            it.inBubble(bitmap.width, bitmap.height, found, pixels, words) ?: it.grownIntoBubble(bitmap)
-                        textBoxes?.let { boxes ->
-                            it.checkedByDetector(placed, boxes, pixels, bitmap.width, bitmap.height)
-                        }
-                            ?: placed
-                    }
+                    .inBubbles(bitmap, pixels, words, textBoxes, shaper, times)
                     .inReadingOrder(translation.isRightToLeft())
                     .withOverlapsJoined()
                     .let { blocks ->
@@ -1012,6 +1032,9 @@ class ChapterTranslator(
         val reread = AtomicLong()
         val bubbles = AtomicLong()
         val detect = AtomicLong()
+
+        /** The part of [bubbles] spent by [bubbleShaper] outlining them. */
+        val shapes = AtomicLong()
         val translate = BatchTimes(start)
         val correct = BatchTimes(start)
         val corrected = AtomicInteger()
@@ -1032,6 +1055,10 @@ class ChapterTranslator(
         @Volatile
         var ocrEngine = "-"
 
+        /** The model that outlined the bubbles, or null when the app did. */
+        @Volatile
+        var bubbleShaper: String? = null
+
         @Volatile
         var readingReused = false
 
@@ -1045,6 +1072,8 @@ class ChapterTranslator(
             reread.set(other.reread.get())
             bubbles.set(other.bubbles.get())
             detect.set(other.detect.get())
+            shapes.set(other.shapes.get())
+            bubbleShaper = other.bubbleShaper
             ocrEngine = other.ocrEngine
         }
     }
@@ -1152,6 +1181,8 @@ class ChapterTranslator(
     private var ogkalu: OgkaluDetector? = null
 
     private var mangaDigitReader: PaddleOcr? = null
+
+    private val bubbleShapers = ConcurrentHashMap<BubbleFill, BubbleShaper>()
 
     private val spelling by lazy { OcrSpelling.load(context) }
 
@@ -1322,6 +1353,37 @@ class ChapterTranslator(
     }
 
     /**
+     * Returns the model chosen to outline the bubbles, loading it the first time, which downloads it. When it can't be
+     * loaded, says why and returns null, so the app finds their inside itself.
+     */
+    private suspend fun bubbleShaper(translation: Translation): BubbleShaper? {
+        val fill = translationPreferences.bubbleFill.get()
+        if (fill == BubbleFill.APP) return null
+        bubbleShapers[fill]?.let { return it }
+        val name = context.stringResource(fill.title())
+        return try {
+            translation.downloading(fill.title()) { listener ->
+                when (fill) {
+                    BubbleFill.APP -> error("The app needs no model")
+                    BubbleFill.MANGALENS -> BubbleSegmenter.load(context, SegmentationModel.MANGALENS, listener)
+                    BubbleFill.KITSUMED -> BubbleSegmenter.load(context, SegmentationModel.KITSUMED, listener)
+                    BubbleFill.MOBILE_SAM -> MobileSam.load(context, listener)
+                }
+            }.also { bubbleShapers[fill] = it }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.ERROR, e)
+            val message = context.stringResource(
+                WTMR.strings.translation_bubble_fill_unavailable,
+                name,
+                e.message ?: e.toString(),
+            )
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+            null
+        }
+    }
+
+    /**
      * Returns what [load] loads, showing in [this] translation's progress how much of the model named [model] has
      * arrived while it downloads.
      */
@@ -1361,18 +1423,51 @@ class ChapterTranslator(
      * Replaces the blocks OCR grouped on this page with the [texts] a model found on it, each placed in its speech
      * bubble.
      */
-    private suspend fun PageTranslation.useText(chapterPages: ChapterPages, name: String, texts: List<FoundText>) {
+    private suspend fun PageTranslation.useText(
+        chapterPages: ChapterPages,
+        name: String,
+        texts: List<FoundText>,
+        shaper: BubbleShaper?,
+        times: Times,
+    ) {
         val bitmap = chapterPages.open(name) { decodePage(it) }
         try {
             val pixels = bitmap.lightPixels()
             val found = blocksOfFoundText(texts, words)
             blocks = found
-                .map { it.inBubble(bitmap.width, bitmap.height, found, pixels, words) ?: it.grownIntoBubble(bitmap) }
+                .inBubbles(bitmap, pixels, words, textBoxes = null, shaper, times)
                 .withOverlapsJoined()
                 .mapTo(mutableListOf()) { it.withBackground(bitmap).withToneBubble(bitmap, found) }
         } finally {
             bitmap.recycle()
         }
+    }
+
+    /**
+     * Returns these blocks each placed in its speech bubble on [bitmap], which [shaper] outlines when given, or else
+     * the light space around its text, checked against the detector's [textBoxes], tells.
+     */
+    private fun List<TranslationBlock>.inBubbles(
+        bitmap: Bitmap,
+        pixels: LightPixels,
+        words: List<Word>,
+        textBoxes: List<TextBox>?,
+        shaper: BubbleShaper?,
+        times: Times,
+    ): List<TranslationBlock> {
+        val placed = map { block ->
+            val inBubble = block.inBubble(bitmap.width, bitmap.height, this, pixels, words)
+                ?: block.grownIntoBubble(bitmap)
+            textBoxes?.let { block.checkedByDetector(inBubble, it, pixels, bitmap.width, bitmap.height) } ?: inBubble
+        }
+        if (shaper == null) return placed
+        val start = TimeSource.Monotonic.markNow()
+        val shapes = shaper.shapes(bitmap, zip(placed, ::shapelessText))
+        return mapIndexed { i, block ->
+            shapes[i]?.let { block.inShape(it, placed[i], bitmap.width, bitmap.height, this, pixels, words) }
+                ?: placed[i]
+        }
+            .also { times.shapes.addAndGet(start.elapsedNow().inWholeMilliseconds) }
     }
 
     /**

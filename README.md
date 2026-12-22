@@ -96,7 +96,10 @@ uso não comercial, CC BY-NC-SA 4.0), [Ascon Bubble](https://huggingface.co/drmz
 treinado a partir do [detector de ogkalu](https://huggingface.co/ogkalu/comic-text-and-bubble-detector), que o app
 também baixa para raws em japonês, [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) de Kellenok,
 que relê os números em japonês, [Hayai OCR](https://huggingface.co/JustANormalTinkerer/hayai-ocr-v2.7-supernova) de
-JustANormalTinkerer, leitor opcional de japonês,
+JustANormalTinkerer, leitor opcional de japonês, os modelos opcionais que contornam os balões,
+[MangaLens](https://huggingface.co/huyvux3005/manga109-segmentation-bubble) de huyvux3005 (só para uso não
+comercial), [yolov8m_seg-speech-bubble](https://huggingface.co/kitsumed/yolov8m_seg-speech-bubble) de kitsumed
+(GPL-3.0) e [MobileSAM](https://github.com/ChaoningZhang/MobileSAM),
 [ONNX Runtime](https://onnxruntime.ai/), [SCOWL](http://wordlist.aspell.net/) e
 [Comic Neue](https://github.com/crozynski/comicneue). As licenças estão em **Mais › Sobre**.
 

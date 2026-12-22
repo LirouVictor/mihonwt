@@ -55,6 +55,9 @@ class TranslationPreferences(
         },
     )
 
+    /** What finds the inside of the bubbles, to paint it over. */
+    val bubbleFill: Preference<BubbleFill> = preferenceStore.getEnum("translation_bubble_fill", BubbleFill.APP)
+
     /**
      * Whether a language model, [reviewService], fixes the text OCR read before a translator that can't see the pages
      * translates it.
@@ -140,6 +143,21 @@ enum class BubbleFinder {
 
     /** OCR's own layout of lines. */
     OCR,
+}
+
+/** What finds the inside of the bubbles, to paint it over. */
+enum class BubbleFill {
+    /** The app itself, following the light space around the text. */
+    APP,
+
+    /** MangaLens, taught on Japanese manga. */
+    MANGALENS,
+
+    /** kitsumed's model, the largest. */
+    KITSUMED,
+
+    /** MobileSAM, given the box of each bubble. */
+    MOBILE_SAM,
 }
 
 /**

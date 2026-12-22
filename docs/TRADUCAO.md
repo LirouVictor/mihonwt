@@ -30,6 +30,20 @@ teste ele errou metade das letras e manteve os números inteiros, mas é várias
 
 Para versões sem os atalhos, siga a configuração manual.
 
+## Preenchimento dos balões
+
+Em **Preenchimento dos balões**, escolha o que encontra o interior de cada balão para cobrir o texto original:
+
+| Opção | Baixa no primeiro uso | Como se saiu nas páginas de teste |
+| --- | --- | --- |
+| **O próprio app** (padrão) | Nada | Bom em balões brancos, irregular nos transparentes |
+| **MangaLens** | 12 MB | O mais regular nos transparentes e o mais rápido dos três modelos. Só para uso não comercial |
+| **kitsumed** | 109 MB | Limpo quando acha o balão, mas perde alguns transparentes |
+| **MobileSAM** | 45 MB | Bom em balões brancos, irregular em alguns transparentes |
+
+A troca vale para os capítulos traduzidos depois dela. O menu do capítulo mostra quanto tempo o modelo levou. Para
+apagar um deles, escolha outra opção e toque no modelo em **Modelos baixados**.
+
 ## Quero testar sem criar conta
 
 1. Conecte o celular ao Wi-Fi e abra **Configurações › Tradução**.
