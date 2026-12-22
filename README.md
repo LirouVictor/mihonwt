@@ -52,7 +52,7 @@ Ao aparecer **Pronto para ler**, confira o resultado. **Traduzir de novo** apaga
 
 - **Letras trocadas** — Experimente PP-OCRv6 em **Quem lê o texto** (baixa cerca de 31 MB na primeira vez).
   Para letras estilizadas, ML Kit + Baberu relê os balões do detector local e baixa cerca de 158 MB.
-- **Raw em japonês** — Escolha **charspot (japonês)** em **Quem lê o texto**. Ele lê cada balão inteiro, na ordem
+- **Raw em japonês** — Escolha **Japonês** em **Idioma do mangá**. O leitor charspot lê cada balão inteiro, na ordem
   de leitura e sem furigana. Num capítulo de teste, um modelo maior do Gemini (flash em vez de flash-lite)
   traduziu o japonês bem melhor.
 - **Espaço no celular** — Em **Configurações › Tradução**, a lista de modelos baixados mostra o tamanho de cada um

@@ -45,6 +45,15 @@ class TranslationPreferences(
     /** What reads the text on the pages. */
     val ocrEngine: Preference<OcrEngine> = preferenceStore.getEnum("translation_ocr_engine", OcrEngine.ML_KIT)
 
+    /** The reader last used for English manga, brought back when changing from Japanese to it. */
+    val englishReader: Preference<OcrEngine> = preferenceStore.getEnum("translation_english_reader", OcrEngine.ML_KIT)
+
+    /** The reader last used for Japanese manga, brought back when changing from English to it. */
+    val japaneseReader: Preference<OcrEngine> = preferenceStore.getEnum(
+        "translation_japanese_reader",
+        OcrEngine.CHARSPOT,
+    )
+
     // Replaces two switches, whether the model finds the text and whether the detector runs, starting from their values
     val bubbleFinder: Preference<BubbleFinder> = preferenceStore.getEnum(
         "translation_bubble_finder",

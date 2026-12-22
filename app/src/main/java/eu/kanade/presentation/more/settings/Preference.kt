@@ -68,6 +68,8 @@ sealed class Preference {
         data class ListPreference<T>(
             val preference: PreferenceData<T>,
             val entries: Map<T, String>,
+            /** A line shown under each entry it holds in the dialog. */
+            val entryDescriptions: Map<T, String> = emptyMap(),
             override val title: String,
             override val subtitle: String? = "%s",
             val subtitleProvider: @Composable (value: T, entries: Map<T, String>) -> String? =

@@ -80,7 +80,7 @@ configured language model. Download pages and models beforehand and disconnect i
 
 * **Wrong words** — Try PP-OCRv6 (about 31 MB on first use) with the local detector. For manga lettering,
   ML Kit + Baberu rereads detected bubbles after a first download of about 158 MB. It requires the local detector.
-* **Japanese raws** — Choose **charspot (Japanese)** under **Who reads the text**. It reads each bubble whole, in
+* **Japanese raws** — Choose **Japanese** under **Manga language**. The charspot reader reads each bubble whole, in
   reading order and without furigana. On a test chapter, a larger Gemini model (flash rather than flash-lite)
   translated Japanese much better.
 * **Phone storage** — **Settings › Translation** lists the downloaded models with their sizes and lets you delete them.
