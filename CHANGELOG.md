@@ -81,6 +81,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Fixed
 - The paint behind a translation no longer spills past the corners of a slanted or pointed speech bubble in raw Japanese manga.
+- Translate the short lines of raw Japanese manga with a single kanji or kana, like "何?", which were left untranslated.
 - Show the new version’s notes on the update screen when GitHub limits how often the app can check for updates, instead of an empty screen.
 - Raw Japanese chapters keep character names spelled one way, as the series’ English chapters spell them, and no longer fill the glossary with made-up names.
 - Translations no longer land beside a bubble whose outline opens onto white background, as a ceiling behind it.
