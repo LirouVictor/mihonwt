@@ -2,7 +2,7 @@
 
 | Documento | Quando consultar |
 | --- | --- |
-| [README](../README.md) · [English](../README.en.md) | Instalação, exemplo visual e primeiro capítulo. |
+| [README](../README.pt-BR.md) · [English](../README.md) | Instalação, exemplo visual e primeiro capítulo. |
 | [TRADUCAO.md](TRADUCAO.md) | Configurar um serviço, criar uma chave, escolher OCR e resolver erros como leitor. |
 | [MAPA.md](MAPA.md) | Localizar uma tela, a regra que ela chama, a persistência e os testes. |
 | [ARQUITETURA.md](ARQUITETURA.md) | Entender os contratos e o caminho das páginas até os balões traduzidos. |

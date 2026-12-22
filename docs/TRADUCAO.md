@@ -125,4 +125,4 @@ tradutor for offline. Em **Aparência › Fonte**, você pode ajustar a letra do
 | Ficou no idioma antigo | A troca vale para as próximas traduções. Use **Traduzir de novo** apenas se puder substituir a anterior. |
 | Demorou muito | No menu do capítulo, compare o tempo de OCR, detecção, revisão e tradução. Se a demora for na tradução, trocar o OCR dificilmente resolverá. |
 
-[Voltar ao README](../README.md) · [Como o app processa cada página](ARQUITETURA.md)
+[Voltar ao README](../README.pt-BR.md) · [Como o app processa cada página](ARQUITETURA.md)

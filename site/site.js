@@ -122,7 +122,7 @@ function setLanguage(toEnglish) {
   languageButton.lang = english ? 'pt-BR' : 'en'
   languageButton.textContent = english ? 'Português' : 'English'
   for (const label of labels) label.textContent = english ? label.dataset.en : label.dataset.pt
-  guide.href = english ? 'https://github.com/LirouVictor/mihonwt/blob/main/README.en.md#translation' : portugueseGuide
+  guide.href = english ? 'https://github.com/LirouVictor/mihonwt/blob/main/README.md#translation' : portugueseGuide
   // An English reader should not land on a sample translated into Portuguese.
   const defaultPair = english ? pairs.find((option) => option.to === 'en') : pairs[0]
   showPair(pairChosen ? pair : defaultPair)
