@@ -17,7 +17,7 @@ e avisa quando não consegue confirmar que ela faz parte da revisão testada. Pa
 rode `git fetch origin main` e `git rev-list --left-right --count HEAD...origin/main`. O segundo número indica
 quantos commits da main faltam localmente. Confira as mudanças antes de integrar. O script mostra alterações nos
 diretórios de tradução, roda os testes JVM de `eu.kanade.translation`, prepara um ambiente Python em
-`build/avaliacao/venv` e testa a amostra pública do README. Não execute dois builds no mesmo checkout ao mesmo tempo.
+`build/avaliacao/venv` e testa a amostra pública de `.github/assets/`. Não execute dois builds no mesmo checkout ao mesmo tempo.
 
 Para comparar arquivos privados, use `build/avaliacao/venv/bin/python` no lugar de `python` nos comandos
 abaixo. Em uma nova tarefa, confirme a revisão do Git, os anexos disponíveis e as permissões de rede.
@@ -39,7 +39,7 @@ python -m pip install -r tools/avaliacao/requirements.txt
 python tools/avaliacao/capitulo.py "../capitulo.cbz" "../capitulo.json" --reler --saida "../comparacao.csv"
 ```
 
-No PowerShell, ative com `..\venv-mihonwt\Scripts\Activate.ps1`. Sem um capítulo, use a amostra do README.
+No PowerShell, ative com `..\venv-mihonwt\Scripts\Activate.ps1`. Sem um capítulo, use a amostra em inglês de `.github/assets/`.
 
 ```sh
 python tools/avaliacao/capitulo.py .github/assets/before-after.jpg --saida ../amostra.csv

@@ -11,13 +11,29 @@
 
 </div>
 
-**[Site oficial](https://lirouvictor.github.io/mihonwt/)** · [English](README.en.md) · [Guia de tradução](docs/TRADUCAO.md) · [Documentação](docs/INDEX.md)
+**[Site oficial](https://lirouvictor.github.io/mihonwt/?lang=pt)** · [English](README.en.md) · [Guia de tradução](docs/TRADUCAO.md) · [Documentação](docs/INDEX.md)
 
-O **MihonWT** traduz mangás, webtoons e quadrinhos **em inglês** e **raws em japonês** no próprio leitor Android.
-Você pode ler a tradução sobre os balões ou tocar em cada fala para preservar a arte original. Os idiomas de
-destino são português do Brasil, espanhol da América Latina ou da Espanha, francês, italiano, alemão e inglês.
+O **MihonWT** é um leitor de mangás para Android que traduz o texto **dentro dos próprios balões**. Ele lê
+quadrinhos, mangás e webtoons **em inglês** e **raws em japonês** e escreve a tradução em português do Brasil,
+espanhol (América Latina ou Espanha), inglês, francês, italiano ou alemão. Prefere a arte intacta? Toque em uma fala
+para ver só a tradução dela.
 
-![À esquerda, os balões originais em inglês. À direita, a tradução em português.](.github/assets/before-after.jpg)
+Funciona sem conta, com o tradutor offline no próprio celular, ou com DeepL, Gemini e outros serviços.
+
+### Exemplos
+
+Prints reais do app, com a página original à esquerda.
+
+| Original em inglês | Português | Espanhol |
+| :---: | :---: | :---: |
+| <img src=".github/assets/samples/dandadan-en.jpg" alt="Página de Dandadan com balões em inglês" width="260"/> | <img src=".github/assets/samples/dandadan-pt.jpg" alt="A mesma página traduzida para português" width="260"/> | <img src=".github/assets/samples/dandadan-es.jpg" alt="A mesma página traduzida para espanhol" width="260"/> |
+
+| Raw em japonês | Inglês | Português |
+| :---: | :---: | :---: |
+| <img src=".github/assets/samples/jjk-ja.jpg" alt="Página de Jujutsu Kaisen com balões em japonês" width="260"/> | <img src=".github/assets/samples/jjk-en.jpg" alt="A mesma página traduzida para inglês" width="260"/> | <img src=".github/assets/samples/jjk-pt.jpg" alt="A mesma página traduzida para português" width="260"/> |
+
+<sub>Dandadan © Yukinobu Tatsu, Jujutsu Kaisen © Gege Akutami, Shueisha. Trechos usados só para demonstrar a tradução.
+No [site](https://lirouvictor.github.io/mihonwt/) dá para arrastar e comparar.</sub>
 
 ## Instalar
 
