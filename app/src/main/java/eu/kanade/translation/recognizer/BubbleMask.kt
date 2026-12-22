@@ -236,7 +236,11 @@ private fun TranslationBlock.inBubble(
     }
 
     // A toned bubble's letters are enclosed by its tone, while the box of tilted text reaches past its outline
-    fun isKept(index: Int) = inside[index] || (!isToned && isOwnLetter(index))
+    // Where the light space ran out through a gap in the outline, only scraps of it are left to go by
+    val isWhole = inside.surrounds(cols, boxLeft, boxTop, boxRight, boxBottom)
+    val isBetween = inside.betweenKept(cols, rows)
+    fun isKept(index: Int) = inside[index] ||
+        (!isToned && isOwnLetter(index) && (!isWhole || isBetween(index)))
     val bubble = enclosedCells(cols, rows, ::isKept)
     keepArt(bubble, inside, cols, left, top, cell, lineHeight * ART_MIN_LINES, others + this)
     // Closed light space only inside the box is the holes of letters or the gaps between lines, not a bubble, which a
@@ -249,6 +253,32 @@ private fun TranslationBlock.inBubble(
     if (!needsTextRoom) return copy(bubble = bubbleAreas(bubble, cols, rows, left, top, cell))
 
     return laidOutIn(bubble, cols, rows, left, top, cell, others)
+}
+
+/**
+ * Tells which of these [cols] by [rows] cells of a bubble's inside have the inside on two opposite sides, as a letter
+ * touching the outline does. The corners of a box of text that reach past a slanted outline don't, and painting them
+ * would square the bubble off.
+ */
+private fun BooleanArray.betweenKept(cols: Int, rows: Int): (Int) -> Boolean {
+    val firstRow = IntArray(cols) { rows }
+    val lastRow = IntArray(cols) { -1 }
+    val firstCol = IntArray(rows) { cols }
+    val lastCol = IntArray(rows) { -1 }
+    forEachIndexed { index, isInside ->
+        if (!isInside) return@forEachIndexed
+        val col = index % cols
+        val row = index / cols
+        firstRow[col] = min(firstRow[col], row)
+        lastRow[col] = max(lastRow[col], row)
+        firstCol[row] = min(firstCol[row], col)
+        lastCol[row] = max(lastCol[row], col)
+    }
+    return { index ->
+        val col = index % cols
+        val row = index / cols
+        row in firstRow[col]..lastRow[col] || col in firstCol[row]..lastCol[row]
+    }
 }
 
 /** Which of [cols] by [rows] cells are kept by [isKept] or enclosed by those that are. */
@@ -368,7 +398,8 @@ fun TranslationBlock.inShape(
         val centerY = top + (index / cols + 0.5f) * cell
         return lines.any { centerX in it.x..it.x + it.width && centerY in it.y..it.y + it.height }
     }
-    val bubble = enclosedCells(cols, rows) { inside[it] || isOwnLetter(it) }
+    val isBetween = inside.betweenKept(cols, rows)
+    val bubble = enclosedCells(cols, rows) { inside[it] || (isBetween(it) && isOwnLetter(it)) }
     keepArt(bubble, inside, cols, left, top, cell, symHeight * ART_MIN_LINES, others + this)
     return laidOutIn(bubble, cols, rows, left, top, cell, others) ?: placed
 }

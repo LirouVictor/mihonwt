@@ -212,6 +212,14 @@ class BubbleTextTest {
     }
 
     @Test
+    fun `a lone kanji or kana is a word, but marks and a lone latin letter are art`() {
+        val texts = listOf("何?", "え", "…!", "K")
+        val words = texts.mapIndexed { i, text -> Word(text, i * 100f, 0f, 20f, 40f, 20f, line = i, angle = 0f) }
+        val boxes = words.map { TextBox(it.x, it.y, it.x + it.width, it.y + it.height) }
+        assertEquals(listOf("何?", "え"), blocksInBoxes(boxes, words).map { it.text })
+    }
+
+    @Test
     fun `furigana over a single kanji is left out`() {
         val words = listOf(
             Word("はん", 60f, 10f, 10f, 10f, 10f, line++, 0f),

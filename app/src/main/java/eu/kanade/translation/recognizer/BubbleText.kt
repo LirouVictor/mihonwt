@@ -402,11 +402,12 @@ class Letter(val text: String, val x: Float, val y: Float, val width: Float, val
 
 /**
  * Whether this block is more likely the artwork read as text than lettering, as marks like "--", prices and numbers
- * on signs, or a lone stroke read as "K". Translating it would only blank part of the drawing. A lone "I" is a word.
+ * on signs, or a lone stroke read as "K". Translating it would only blank part of the drawing. A lone "I" is a word,
+ * and so is a lone kanji or kana, as in "何?".
  */
 private fun TranslationBlock.isArt(): Boolean {
     val letters = text.filter(Char::isLetter)
-    return letters.isEmpty() || (letters.length == 1 && letters != "I")
+    return letters.isEmpty() || (letters.length == 1 && letters != "I" && !letters.single().isCjk())
 }
 
 private fun List<Word>.toBlock(): TranslationBlock {
