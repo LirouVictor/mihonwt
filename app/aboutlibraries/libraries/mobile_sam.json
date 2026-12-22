@@ -1,0 +1,19 @@
+{
+  "uniqueId": "huggingface.co:Acly:MobileSAM",
+  "artifactVersion": "0d3b403",
+  "name": "MobileSAM",
+  "description": "Model that outlines what fills a box, downloaded when chosen to fill the speech bubbles. The model is under Apache-2.0, its ONNX export by Acly under MIT.",
+  "website": "https://huggingface.co/Acly/MobileSAM",
+  "developers": [
+    {
+      "name": "Chaoning Zhang et al."
+    },
+    {
+      "name": "Acly"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0",
+    "MIT"
+  ]
+}

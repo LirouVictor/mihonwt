@@ -316,4 +316,39 @@ class BubbleMaskTest {
         )
         assertEquals("SAVE MY HEART?", blocks.inReadingOrder(rightToLeft = false).first().text)
     }
+
+    private val ellipse = BubbleShape(80f, 70f, 320f, 230f, inset = 2f) { x, y ->
+        hypot((x - 200) / 120.0, (y - 150) / 80.0) < 1
+    }
+
+    @Test
+    fun `fills the whole shape of a bubble crossed by the art`() {
+        val page = page()
+        page.dark(160, 142, 240, 158)
+        // A line of the art seen through the bubble, which the light space stops at
+        page.dark(270, 60, 274, 240)
+        val text = block(160f, 142f, 80f, 16f)
+        val others = listOf(text)
+        val pixels = page.pixels()
+        val byLight = text.inBubble(width, height, others, pixels)!!
+        assertFalse(byLight.covers(295f, 150f))
+
+        val placed = text.inShape(ellipse, byLight, width, height, others, pixels)
+
+        assertTrue(placed.covers(295f, 150f))
+        assertTrue(placed.covers(200f, 150f))
+        assertFalse(placed.covers(90f, 80f))
+        assertNull(placed.outline)
+    }
+
+    @Test
+    fun `only outlines a bubble over dark art`() {
+        val page = Array(height) { BooleanArray(width) }
+        val text = block(160f, 142f, 80f, 16f)
+
+        val placed = text.inShape(ellipse, text, width, height, listOf(text), page.pixels())
+
+        assertTrue(placed.bubble.isEmpty())
+        assertEquals(Area(80f, 70f, 240f, 160f), placed.outline)
+    }
 }

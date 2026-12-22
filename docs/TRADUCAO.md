@@ -15,7 +15,8 @@ Em **Configurações › Tradução › Configuração rápida**, toque em uma d
 | **Raw em japonês, offline** | charspot (japonês) | Neste aparelho (offline) |
 | **Raw em japonês, Gemini** | charspot (japonês) | Gemini |
 
-O toque altera imediatamente serviço, OCR e detector, e põe como **Idioma da tradução** o idioma do app. Para
+Depois de confirmar, o atalho troca serviço, leitor e detector, e põe como **Idioma da tradução** o idioma do app. O
+atalho em uso fica marcado. Para
 traduzir para outro idioma, troque-o logo abaixo. Todas as opções usam o detector local e desligam a tradução ao
 baixar e a antecipada; as de inglês também desligam a revisão. A chave e o modelo de cada serviço continuam salvos.
 O atalho não inicia uma tradução. Com Gemini, complete o cadastro abaixo. No modo local, vá ao passo 5.
@@ -24,20 +25,34 @@ As opções de japonês baixam no primeiro uso o leitor charspot, um segundo det
 números (PP-OCRv6 mangá), cerca de 78 MB no total. O modelo do charspot é livre só para uso não comercial. Num capítulo de teste, um modelo maior
 do Gemini (flash em vez de flash-lite) traduziu o japonês bem melhor.
 
-Em **Quem lê o texto**, a opção **Hayai (japonês, mais preciso)** troca o charspot pelo Hayai OCR: nos capítulos de
+Com **Japonês** em **Idioma do mangá**, a opção **Hayai (japonês, mais preciso)** troca o charspot pelo Hayai OCR: nos capítulos de
 teste ele errou metade das letras e manteve os números inteiros, mas é várias vezes mais lento e baixa cerca de
 185 MB no primeiro uso. O menu do capítulo mostra quanto tempo a leitura levou.
 
 Para versões sem os atalhos, siga a configuração manual.
 
+## Preenchimento dos balões
+
+Em **Preenchimento dos balões**, escolha o que encontra o interior de cada balão para cobrir o texto original:
+
+| Opção | Baixa no primeiro uso | Como se saiu nas páginas de teste |
+| --- | --- | --- |
+| **O próprio app** (padrão) | Nada | Bom em balões brancos, irregular nos transparentes |
+| **MangaLens** | 12 MB | O mais regular nos transparentes e o mais rápido dos três modelos. Só para uso não comercial |
+| **kitsumed** | 109 MB | Limpo quando acha o balão, mas perde alguns transparentes |
+| **MobileSAM** | 45 MB | Bom em balões brancos, irregular em alguns transparentes |
+
+A troca vale para os capítulos traduzidos depois dela. O menu do capítulo mostra quanto tempo o modelo levou. Para
+apagar um deles, escolha outra opção e toque no modelo em **Modelos baixados**.
+
 ## Quero testar sem criar conta
 
 1. Conecte o celular ao Wi-Fi e abra **Configurações › Tradução**.
-2. Em **Leitura das páginas**, escolha **ML Kit** em **Quem lê o texto** e **Detector no aparelho**
-   em **Quem encontra os balões**. O primeiro lê as letras e o segundo separa as falas. Para raw em japonês,
-   escolha **charspot (japonês)** em vez do ML Kit.
-3. Em **Idioma da tradução**, escolha o idioma desejado. Em **Serviço de tradução**, escolha
-   **Neste aparelho (offline)**. Volte à seção de leitura e deixe **Corrigir o texto antes de traduzir** desligado.
+2. Em **Básico**, escolha o **Idioma do mangá**, o **Idioma da tradução** e, em **Serviço de tradução**,
+   **Neste aparelho (offline)**.
+3. Em **Qualidade da leitura**, use **ML Kit** (ou **charspot**, para japonês) em **Quem lê o texto** e **Detector no
+   aparelho** em **Quem encontra os balões**. O primeiro lê as letras e o segundo separa as falas. Deixe
+   **Corrigir o texto antes de traduzir** desligado.
 4. Para testar só um capítulo, desative **Traduzir ao baixar** e **Traduzir o próximo capítulo durante a leitura**.
 5. Toque no ícone de tradução ao lado do capítulo ou na barra inferior do leitor. Aguarde o download inicial
    dos modelos de idioma. Quando aparecer **Pronto para ler**, abra o capítulo e confira os primeiros balões.
@@ -97,7 +112,7 @@ fica a leitura do ML Kit. Se mudar o tradutor e deixar “Gemini, pela imagem”
 A revisão é opcional e pode consumir cota adicional. Com outro tradutor selecionado, ligue **Corrigir o texto
 antes de traduzir**, escolha **Serviço da revisão** e confira a chave e o modelo dessa seção. Groq revisa
 texto. No Gemini, **Enviar as páginas ao Gemini** controla as imagens da revisão. Isso também vale se o
-tradutor for offline. Em **No leitor › Fonte**, você pode ajustar a letra dos balões. Para manter o desenho original, experimente **Traduzir só o balão tocado**.
+tradutor for offline. Em **Aparência › Fonte**, você pode ajustar a letra dos balões. Para manter o desenho original, experimente **Traduzir só o balão tocado**.
 
 ## Se algo der errado
 

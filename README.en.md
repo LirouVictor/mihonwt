@@ -80,7 +80,7 @@ configured language model. Download pages and models beforehand and disconnect i
 
 * **Wrong words** — Try PP-OCRv6 (about 31 MB on first use) with the local detector. For manga lettering,
   ML Kit + Baberu rereads detected bubbles after a first download of about 158 MB. It requires the local detector.
-* **Japanese raws** — Choose **charspot (Japanese)** under **Who reads the text**. It reads each bubble whole, in
+* **Japanese raws** — Choose **Japanese** under **Manga language**. The charspot reader reads each bubble whole, in
   reading order and without furigana. On a test chapter, a larger Gemini model (flash rather than flash-lite)
   translated Japanese much better.
 * **Phone storage** — **Settings › Translation** lists the downloaded models with their sizes and lets you delete them.
@@ -147,6 +147,10 @@ MihonWT builds like Mihon: `./gradlew assembleRelease` with JDK 21 and the Andro
   their numbers again.
 * [Hayai OCR](https://huggingface.co/JustANormalTinkerer/hayai-ocr-v2.7-supernova) by JustANormalTinkerer, an optional
   Japanese reader.
+* The optional models that outline bubbles to fill them:
+  [MangaLens](https://huggingface.co/huyvux3005/manga109-segmentation-bubble) by huyvux3005 (CC BY-NC 4.0,
+  non-commercial use only), [yolov8m_seg-speech-bubble](https://huggingface.co/kitsumed/yolov8m_seg-speech-bubble)
+  by kitsumed (GPL-3.0) and [MobileSAM](https://github.com/ChaoningZhang/MobileSAM) (Apache-2.0).
 * [ML Kit](https://developers.google.com/ml-kit) text recognition and translation.
 
 Their licences are in the app under **More › About › Open source licenses**.

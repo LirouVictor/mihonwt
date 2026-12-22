@@ -127,13 +127,31 @@ class TranslationRenderer(
     }
 
     /**
-     * The inside of this block's [TranslationBlock.outline], short of its stroke, within which its bubble is painted
-     * with rounded corners, as the detector's box is square where the bubble is round.
+     * The inside of this block's [TranslationBlock.outline], short of its stroke, which its bubble or blurred
+     * art stays within.
      */
     private fun TranslationBlock.insideOutline(): RectF? {
         val area = outline?.takeIf { abs(angle) < MAX_UPRIGHT_ANGLE } ?: return null
         val inset = min(area.width, area.height) * OUTLINE_INSET_SHARE
         return RectF(area.x + inset, area.y + inset, area.x + area.width - inset, area.y + area.height - inset)
+    }
+
+    /**
+     * What this block's bubble may paint: the [insideOutline] with rounded corners, along with the original lettering
+     * in full, as its first letters often reach into the corners.
+     */
+    private fun TranslationBlock.paintedArea(): Path? {
+        val inside = insideOutline() ?: return null
+        val corner = min(inside.width(), inside.height()) * OUTLINE_CORNER_SHARE
+        return Path().apply {
+            addRoundRect(inside, corner, corner, Path.Direction.CW)
+            if (bubble.isNotEmpty()) {
+                val lettering = RectF(x, y, x + width, y + height)
+                val margin = symHeight * LETTERING_MARGIN
+                lettering.inset(-margin, -margin)
+                addRoundRect(lettering, symHeight, symHeight, Path.Direction.CW)
+            }
+        }
     }
 
     /**
@@ -303,6 +321,7 @@ class TranslationRenderer(
                         letterSize = symHeight,
                         background = block.background,
                         outline = block.insideOutline(),
+                        paintedArea = block.paintedArea(),
                         translation = translation,
                         text = shaped.text,
                     )
@@ -321,6 +340,7 @@ class TranslationRenderer(
             letterSize = symHeight,
             background = block.background,
             outline = block.insideOutline(),
+            paintedArea = block.paintedArea(),
             translation = translation,
             text = text,
         )
@@ -628,6 +648,7 @@ class TranslationRenderer(
         val background: Int?,
         /** The inside of the outline of the bubble around its text, which its bubble or blurred art stays within. */
         val outline: RectF?,
+        val paintedArea: Path?,
         val translation: String,
         val text: StaticLayout,
     ) {
@@ -651,10 +672,7 @@ class TranslationRenderer(
         }
 
         fun drawBackground(canvas: Canvas) = canvas.withSave {
-            outline?.let { inside ->
-                val radius = min(inside.width(), inside.height()) * OUTLINE_CORNER_SHARE
-                clipPath(Path().apply { addRoundRect(inside, radius, radius, Path.Direction.CW) })
-            }
+            paintedArea?.let { clipPath(it) }
             bubblePaint.color = background ?: Color.WHITE
             drawPath(bubbleShape, bubblePaint)
             val backdrop = backdrops[this@Block]
@@ -744,6 +762,9 @@ class TranslationRenderer(
         /** How far in from a detector's box around a bubble its outline's stroke and corners end, over its size. */
         const val OUTLINE_INSET_SHARE = 0.08f
         const val OUTLINE_CORNER_SHARE = 0.3f
+
+        /** Room around the original lettering that is painted over with it, in letters. */
+        const val LETTERING_MARGIN = 0.4f
 
         /** Height to width ratio from which a box holding a single word may be lettered a letter per line. */
         const val MIN_STACKED_RATIO = 2f

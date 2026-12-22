@@ -14,6 +14,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Added
 - Read raw Japanese manga with a new reader option made for Japanese bubbles, which reads lines the other readers miss. With it, DeepL and the offline translator translate from Japanese, the series glossary keeps names consistent, and the English-only text fixes and review are skipped.
 - Read raw Japanese manga with Hayai, an optional reader that makes fewer mistakes and keeps numbers whole, but takes longer and a larger first download.
+- Choose what fills the speech bubbles: the app itself, as before, or one of three optional downloads that follow each bubble's outline, which helps with see-through bubbles. The chapter's translation menu shows how long the chosen one took.
+- Choose the manga's language, English or Japanese, in the translation settings, which then show only the readers for it.
 - Translate into English, for raw Japanese manga.
 - Set up translation of raw Japanese manga, offline or with Gemini, in one tap. All quick setups now translate into the app’s language.
 - Apply offline or Gemini settings in one tap, with automatic translation off.
@@ -59,8 +61,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Use Material3 ModalBottomSheet instead of a vendored one for phones in AdaptiveSheet ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Improved
+- Translation settings are grouped into basic, automatic, appearance and advanced, each option has a short description in its list, and quick setups show which one is in use and ask before changing settings.
 - Translated text over the art outside speech bubbles now sits on a blurred, lightened or darkened copy of the art instead of a flat box, so the drawing stays visible and the original lettering disappears.
 - Translations stay inside speech bubbles drawn with dashed or see-through outlines, which they used to spill out of, and a see-through bubble is blurred inside its outline.
+- Speech bubbles are painted over up to the first letters of the original text, which could stay visible in the corners.
 - Text review before translation now also works for raw Japanese manga, fixing misread characters and numbers the reader cut short.
 - Raw Japanese manga keep their numbers whole, as 100 or 24, even without text review: a small extra reader, downloaded once, reads them again.
 - When an AI service skips some lines, only those are asked for again, so the lines it already translated keep their translation.

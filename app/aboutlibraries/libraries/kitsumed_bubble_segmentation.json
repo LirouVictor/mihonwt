@@ -1,0 +1,15 @@
+{
+  "uniqueId": "huggingface.co:kitsumed:yolov8m_seg-speech-bubble",
+  "artifactVersion": "72da698",
+  "name": "yolov8m_seg-speech-bubble",
+  "description": "Model that outlines the speech bubbles of a page, downloaded when chosen to fill them.",
+  "website": "https://huggingface.co/kitsumed/yolov8m_seg-speech-bubble",
+  "developers": [
+    {
+      "name": "kitsumed"
+    }
+  ],
+  "licenses": [
+    "GPL-3.0"
+  ]
+}

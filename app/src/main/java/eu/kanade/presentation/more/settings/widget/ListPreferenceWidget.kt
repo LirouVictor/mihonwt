@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 @Composable
 fun <T> ListPreferenceWidget(
@@ -36,6 +37,7 @@ fun <T> ListPreferenceWidget(
     icon: ImageVector?,
     entries: Map<out T, String>,
     onValueChange: (T) -> Unit,
+    entryDescriptions: Map<out T, String> = emptyMap(),
 ) {
     var isDialogShown by remember { mutableStateOf(false) }
 
@@ -51,6 +53,7 @@ fun <T> ListPreferenceWidget(
             title = title,
             value = value,
             entries = entries,
+            entryDescriptions = entryDescriptions,
             onValueChange = onValueChange,
             onDismissRequest = { isDialogShown = false },
         )
@@ -65,6 +68,7 @@ fun <T> ListPreferenceDialog(
     onValueChange: (T) -> Unit,
     onDismissRequest: () -> Unit,
     message: String? = null,
+    entryDescriptions: Map<out T, String> = emptyMap(),
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -80,6 +84,7 @@ fun <T> ListPreferenceDialog(
                             item {
                                 DialogRow(
                                     label = current.value,
+                                    description = entryDescriptions.entries.find { it.key == current.key }?.value,
                                     isSelected = isSelected,
                                     onSelected = {
                                         onValueChange(current.key)
@@ -110,6 +115,7 @@ internal fun PreferenceDialogMessage(message: String) {
 @Composable
 private fun DialogRow(
     label: String,
+    description: String?,
     isSelected: Boolean,
     onSelected: () -> Unit,
 ) {
@@ -128,10 +134,18 @@ private fun DialogRow(
             selected = isSelected,
             onClick = null,
         )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge.merge(),
-            modifier = Modifier.padding(start = 24.dp),
-        )
+        Column(modifier = Modifier.padding(start = 24.dp, top = 4.dp, bottom = 4.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge.merge(),
+            )
+            if (description != null) {
+                Text(
+                    text = description,
+                    modifier = Modifier.secondaryItemAlpha(),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
     }
 }

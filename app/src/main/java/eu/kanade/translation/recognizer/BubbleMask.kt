@@ -237,7 +237,24 @@ private fun TranslationBlock.inBubble(
 
     // A toned bubble's letters are enclosed by its tone, while the box of tilted text reaches past its outline
     fun isKept(index: Int) = inside[index] || (!isToned && isOwnLetter(index))
+    val bubble = enclosedCells(cols, rows, ::isKept)
+    keepArt(bubble, inside, cols, left, top, cell, lineHeight * ART_MIN_LINES, others + this)
+    // Closed light space only inside the box is the holes of letters or the gaps between lines, not a bubble, which a
+    // larger search may still find
+    val reachesPastBox = inside.indices.any {
+        inside[it] &&
+            (it % cols !in boxLeft..boxRight || it / cols !in boxTop..boxBottom)
+    }
+    if (!reachesPastBox) return null
+    if (!needsTextRoom) return copy(bubble = bubbleAreas(bubble, cols, rows, left, top, cell))
+
+    return laidOutIn(bubble, cols, rows, left, top, cell, others)
+}
+
+/** Which of [cols] by [rows] cells are kept by [isKept] or enclosed by those that are. */
+private fun enclosedCells(cols: Int, rows: Int, isKept: (Int) -> Boolean): BooleanArray {
     val outside = BooleanArray(cols * rows)
+    val queue = ArrayDeque<Int>()
     for (col in 0..<cols) {
         queue.add(col)
         queue.add((rows - 1) * cols + col)
@@ -257,17 +274,29 @@ private fun TranslationBlock.inBubble(
         if (row > 0) queue.add(index - cols)
         if (row < rows - 1) queue.add(index + cols)
     }
-    val bubble = BooleanArray(cols * rows) { !outside[it] }
-    keepArt(bubble, inside, cols, left, top, cell, lineHeight * ART_MIN_LINES, others + this)
-    // Closed light space only inside the box is the holes of letters or the gaps between lines, not a bubble, which a
-    // larger search may still find
-    val reachesPastBox = inside.indices.any {
-        inside[it] &&
-            (it % cols !in boxLeft..boxRight || it / cols !in boxTop..boxBottom)
-    }
-    if (!reachesPastBox) return null
-    if (!needsTextRoom) return copy(bubble = bubbleAreas(bubble, cols, rows, left, top, cell))
+    return BooleanArray(cols * rows) { !outside[it] }
+}
 
+/**
+ * Returns this block with the [bubble] cells as its bubble and, as its box, the largest rectangle inside them for the
+ * translation. Returns null when it leaves too little room. The cells, [cols] by [rows] and [cell] pixels wide, start
+ * at [left], [top] on the page.
+ */
+private fun TranslationBlock.laidOutIn(
+    bubble: BooleanArray,
+    cols: Int,
+    rows: Int,
+    left: Int,
+    top: Int,
+    cell: Int,
+    others: List<TranslationBlock>,
+): TranslationBlock? {
+    val right = left + cols * cell
+    val bottom = top + rows * cell
+    val boxLeft = ((x - left) / cell).toInt().coerceIn(0, cols - 1)
+    val boxTop = ((y - top) / cell).toInt().coerceIn(0, rows - 1)
+    val boxRight = ((x + width - left) / cell).toInt().coerceIn(0, cols - 1)
+    val boxBottom = ((y + height - top) / cell).toInt().coerceIn(0, rows - 1)
     // Bubbles that touch share their light space, so each block only lays its text out on the cells nearer to it
     val neighbours = others.filter { it !== this && it.overlaps(left, top, right, bottom) }
     // The text had room where it was lettered, also over art left unpainted
@@ -283,7 +312,7 @@ private fun TranslationBlock.inBubble(
     // where it was lettered
     val lettered = CellRect(boxLeft, boxTop, boxRight, boxBottom)
     val text = largestRectangle(ownCells, cols, rows, overlapping = lettered) ?: return null
-    val margin = lineHeight * TEXT_MARGIN_LINES
+    val margin = max(symHeight, 1f) * TEXT_MARGIN_LINES
     val textLeft = left + text.left * cell + margin
     val textTop = top + text.top * cell + margin
     val textRight = left + (text.right + 1) * cell - margin
@@ -297,6 +326,74 @@ private fun TranslationBlock.inBubble(
         height = textBottom - textTop,
         bubble = bubbleAreas(bubble, cols, rows, left, top, cell),
     )
+}
+
+/**
+ * Returns this block placed in [shape], the bubble a model outlined around it, much as [inBubble] places it in the one
+ * it finds. A bubble that isn't light inside shows the art or a tone, so it only becomes the outline of [placed], this
+ * block placed without the shape, unless a light space was found in it that way.
+ */
+fun TranslationBlock.inShape(
+    shape: BubbleShape,
+    placed: TranslationBlock,
+    imageWidth: Int,
+    imageHeight: Int,
+    others: List<TranslationBlock>,
+    pixels: LightPixels,
+    words: List<Word> = emptyList(),
+): TranslationBlock {
+    if (abs(angle) > MAX_ANGLE) return placed
+    val left = shape.left.toInt().coerceIn(0, imageWidth - 1)
+    val top = shape.top.toInt().coerceIn(0, imageHeight - 1)
+    val right = ceil(shape.right).toInt().coerceIn(left + 1, imageWidth)
+    val bottom = ceil(shape.bottom).toInt().coerceIn(top + 1, imageHeight)
+    if (placed.bubble.isEmpty() && !isInLight(shape, left, top, right, bottom, pixels)) {
+        val outline = Area(
+            x = left.toFloat(),
+            y = top.toFloat(),
+            width = (right - left).toFloat(),
+            height = (bottom - top).toFloat(),
+        )
+        return placed.copy(outline = outline)
+    }
+    val cell = (max(symHeight, 1f) / CELLS_PER_LINE).roundToInt().coerceAtLeast(1)
+    val cols = (right - left + cell - 1) / cell
+    val rows = (bottom - top + cell - 1) / cell
+    val inside = BooleanArray(cols * rows) { index ->
+        shape.containsInset(left + (index % cols + 0.5f) * cell, top + (index / cols + 0.5f) * cell)
+    }
+    val lines = ownLines(words)
+    fun isOwnLetter(index: Int): Boolean {
+        val centerX = left + (index % cols + 0.5f) * cell
+        val centerY = top + (index / cols + 0.5f) * cell
+        return lines.any { centerX in it.x..it.x + it.width && centerY in it.y..it.y + it.height }
+    }
+    val bubble = enclosedCells(cols, rows) { inside[it] || isOwnLetter(it) }
+    keepArt(bubble, inside, cols, left, top, cell, symHeight * ART_MIN_LINES, others + this)
+    return laidOutIn(bubble, cols, rows, left, top, cell, others) ?: placed
+}
+
+/** Whether nearly all of [shape], from [left], [top] to [right], [bottom], is light outside this block's box. */
+private fun TranslationBlock.isInLight(
+    shape: BubbleShape,
+    left: Int,
+    top: Int,
+    right: Int,
+    bottom: Int,
+    pixels: LightPixels,
+): Boolean {
+    val columns = right - left
+    var around = 0
+    var light = 0
+    pixels.read(left, top, right, bottom).forEachIndexed { i, isLight ->
+        val pointX = left + i % columns + 0.5f
+        val pointY = top + i / columns + 0.5f
+        val isInBox = pointX in x..x + width && pointY in y..y + height
+        if (isInBox || !shape.containsInset(pointX, pointY)) return@forEachIndexed
+        around++
+        if (isLight) light++
+    }
+    return around > 0 && light >= around * MIN_LIGHT_IN_SHAPE
 }
 
 /**
@@ -567,6 +664,8 @@ private const val ART_MIN_LINES = 1.5f
 
 // Bubbles whose inside leaves the text much less room than the letters had are probably not bubbles at all
 private const val MIN_TEXT_AREA = 0.6f
+
+private const val MIN_LIGHT_IN_SHAPE = 0.85f
 
 /** Cells in the bounding box of these cells of a grid [cols] wide. */
 private fun List<Int>.boundingCells(cols: Int): Int =

@@ -45,6 +45,15 @@ class TranslationPreferences(
     /** What reads the text on the pages. */
     val ocrEngine: Preference<OcrEngine> = preferenceStore.getEnum("translation_ocr_engine", OcrEngine.ML_KIT)
 
+    /** The reader last used for English manga, brought back when changing from Japanese to it. */
+    val englishReader: Preference<OcrEngine> = preferenceStore.getEnum("translation_english_reader", OcrEngine.ML_KIT)
+
+    /** The reader last used for Japanese manga, brought back when changing from English to it. */
+    val japaneseReader: Preference<OcrEngine> = preferenceStore.getEnum(
+        "translation_japanese_reader",
+        OcrEngine.CHARSPOT,
+    )
+
     // Replaces two switches, whether the model finds the text and whether the detector runs, starting from their values
     val bubbleFinder: Preference<BubbleFinder> = preferenceStore.getEnum(
         "translation_bubble_finder",
@@ -54,6 +63,9 @@ class TranslationPreferences(
             else -> BubbleFinder.DETECTOR
         },
     )
+
+    /** What finds the inside of the bubbles, to paint it over. */
+    val bubbleFill: Preference<BubbleFill> = preferenceStore.getEnum("translation_bubble_fill", BubbleFill.APP)
 
     /**
      * Whether a language model, [reviewService], fixes the text OCR read before a translator that can't see the pages
@@ -140,6 +152,21 @@ enum class BubbleFinder {
 
     /** OCR's own layout of lines. */
     OCR,
+}
+
+/** What finds the inside of the bubbles, to paint it over. */
+enum class BubbleFill {
+    /** The app itself, following the light space around the text. */
+    APP,
+
+    /** MangaLens, taught on Japanese manga. */
+    MANGALENS,
+
+    /** kitsumed's model, the largest. */
+    KITSUMED,
+
+    /** MobileSAM, given the box of each bubble. */
+    MOBILE_SAM,
 }
 
 /**

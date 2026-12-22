@@ -63,22 +63,6 @@ class BubbleDetector private constructor(private val session: OrtSession) : Text
 
     override fun close() = session.close()
 
-    /**
-     * Returns this page scaled down to [width] by [height] in halves first, as scaling straight down samples only a
-     * few of its pixels: thin lettering, as in dense Japanese columns, then fades and its text scores too low.
-     */
-    private fun Bitmap.shrunkTo(width: Int, height: Int): Bitmap {
-        var shrunk = this
-        while (shrunk.width / 2 >= width && shrunk.height / 2 >= height) {
-            val half = shrunk.scale(shrunk.width / 2, shrunk.height / 2)
-            if (shrunk !== this) shrunk.recycle()
-            shrunk = half
-        }
-        val scaled = shrunk.scale(width, height)
-        if (shrunk !== this && shrunk !== scaled) shrunk.recycle()
-        return scaled
-    }
-
     companion object {
         private const val INPUT_SIZE = 448
         private const val IMAGES_INPUT = "images"
@@ -104,6 +88,22 @@ class BubbleDetector private constructor(private val session: OrtSession) : Text
             BubbleDetector(session)
         }
     }
+}
+
+/**
+ * Returns this page scaled down to [width] by [height] in halves first, as scaling straight down samples only a
+ * few of its pixels: thin lettering, as in dense Japanese columns, then fades and its text scores too low.
+ */
+internal fun Bitmap.shrunkTo(width: Int, height: Int): Bitmap {
+    var shrunk = this
+    while (shrunk.width / 2 >= width && shrunk.height / 2 >= height) {
+        val half = shrunk.scale(shrunk.width / 2, shrunk.height / 2)
+        if (shrunk !== this) shrunk.recycle()
+        shrunk = half
+    }
+    val scaled = shrunk.scale(width, height)
+    if (shrunk !== this && shrunk !== scaled) shrunk.recycle()
+    return scaled
 }
 
 /** Finds the text of speech bubbles and captions on a page. */
