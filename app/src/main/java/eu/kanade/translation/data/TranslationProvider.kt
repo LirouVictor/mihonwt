@@ -76,8 +76,6 @@ class TranslationProvider(
         val file = mangaDir.findFile(glossaryFileName(language)) ?: return emptyMap()
         return runCatching {
             file.openInputStream().use { Json.decodeFromString<Map<String, String>>(it.reader().readText()) }
-                // Japanese chapters read before Japanese had its own path left their phrases here as names
-                .filterKeys { word -> word.none(Char::isCjk) }
         }.getOrElse {
             logcat(LogPriority.WARN, it) { "Unreadable glossary" }
             emptyMap()
@@ -89,7 +87,7 @@ class TranslationProvider(
         val languages = TargetLanguage.entries.associateBy(::glossaryFileName)
         return mangaDir.listFiles().orEmpty()
             .mapNotNull { languages[it.name] }
-            .flatMapTo(HashSet()) { getGlossary(mangaDir, it).keys }
+            .flatMapTo(HashSet()) { getGlossary(mangaDir, it).keys.filterNot { term -> term.any(Char::isCjk) } }
     }
 
     fun saveGlossary(mangaDir: UniFile, language: TargetLanguage, glossary: Map<String, String>) {

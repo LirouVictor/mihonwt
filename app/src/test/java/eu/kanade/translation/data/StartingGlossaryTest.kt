@@ -109,4 +109,29 @@ class StartingGlossaryTest {
         assertEquals(false, isGlossaryTerm("Yooji (Yuuji Itadori)") { false })
         assertEquals(true, isGlossaryTerm("Prof. Aoi") { false })
     }
+
+    @Test
+    fun `adds only terms the chapter's text holds`() {
+        val terms = mapOf(
+            "Hyper Geezer" to "Velho Hiper",
+            "Velho Hiper" to "Hyper Geezer",
+            "死滅回游" to "Jogo do Abate",
+            "Jogo do Abate" to "死滅回游",
+            "華" to "Hana",
+            "虎杖" to "Yuji",
+            "釘崎" to "Kugisaki",
+            "そらそうだ" to "Faz sentido.",
+        )
+        val texts = listOf("SO I CALL HIM \"HYPER\nGEEZER.\"", "死滅\n回游は機能を失った", "華と虎杖と釘崎で", "そらそうだ")
+
+        val known = mapOf(
+            "虎杖悠仁" to "Yuji Itadori",
+            "釘崎野薔薇" to "Nobara Kugisaki",
+            "死滅回游泳者" to "Jogador do Jogo do Abate",
+        )
+
+        val added = newTerms(terms, texts, known)
+
+        assertEquals(setOf("Hyper Geezer", "死滅回游", "釘崎"), added.keys)
+    }
 }

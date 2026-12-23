@@ -35,6 +35,7 @@ import eu.kanade.translation.data.CharacterLookup
 import eu.kanade.translation.data.TranslationModels
 import eu.kanade.translation.data.TranslationProvider
 import eu.kanade.translation.data.isGlossaryTerm
+import eu.kanade.translation.data.newTerms
 import eu.kanade.translation.data.startingGlossary
 import eu.kanade.translation.data.title
 import eu.kanade.translation.data.withSeriesSpelling
@@ -539,12 +540,13 @@ class ChapterTranslator(
                             rest.translation = below
                         }
                     }
+                    val texts = batch.values.flatMap { page -> page.blocks.map { it.text } }
                     results.withLock {
                         // Terms the model gives again move to the end, keeping how they were first translated, so a
                         // full glossary drops those not seen for longest rather than refusing new characters
-                        terms.filterKeys { isGlossaryTerm(it) && isSourceTerm(it) }.forEach { (term, translated) ->
-                            glossary[term] = glossary.remove(term) ?: translated
-                        }
+                        newTerms(terms, texts, glossary)
+                            .filterKeys { isGlossaryTerm(it) && isSourceTerm(it) }
+                            .forEach { (term, translated) -> glossary[term] = glossary.remove(term) ?: translated }
                         glossary.keys.take(max(0, glossary.size - MAX_GLOSSARY_TERMS)).forEach(glossary::remove)
                         batch.values.forEach { it.language = language.tag }
                         done.putAll(batch)
