@@ -76,7 +76,7 @@ class MissingBlocksTest {
         val page = PageTranslation(
             blocks = mutableListOf(
                 block("全否定はできないけど").copy(bubble = inBubble),
-                block("後追いで被害が拡大する"),
+                block("ドドドドドドドドドド"),
                 block("colamanga.com").copy(bubble = inBubble),
                 block("リリバリリリリーリバリ").copy(bubble = inBubble, isOverArt = true),
                 block("etee\nT").copy(bubble = inBubble),
@@ -101,6 +101,28 @@ class MissingBlocksTest {
             model.inputs[1],
         )
         assertEquals(listOf("I", "A", "B"), page.blocks.map { it.translation })
+    }
+
+    @Test
+    fun `asks again for a caption over the art taken for noise, but not for a scribble`() = runBlocking {
+        val page = PageTranslation(
+            blocks = mutableListOf(
+                block("にコしまなんい術式範囲"),
+                block("リリバリリリリーリバリ"),
+                block("走刀ロVハト"),
+            ),
+        )
+        val model = Skipper(
+            listOf(
+                """{"001.jpg":{"0":"RTMTH","1":"RTMTH","2":"RTMTH"}}""",
+                """{"001.jpg":{"0":"A"}}""",
+            ),
+        )
+
+        model.translate(mapOf("001.jpg" to page), "Series", emptyMap(), emptyMap(), {}, null)
+
+        assertEquals("""{"001.jpg":{"0":"にコしまなんい術式範囲"}}""", model.inputs[1])
+        assertEquals(listOf("A"), page.blocks.map { it.translation })
     }
 
     @Test
