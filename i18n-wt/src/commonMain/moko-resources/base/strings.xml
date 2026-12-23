@@ -90,7 +90,9 @@
     <string name="pref_ocr_engine">Who reads the text</string>
     <string name="ocr_engine_ml_kit">ML Kit</string>
     <string name="ocr_engine_pp_ocr">PP-OCRv6</string>
+    <string name="ocr_engine_ml_kit_pp_ocr">ML Kit + PP-OCRv6</string>
     <string name="ocr_engine_ml_kit_summary">Fast, but misreads comic lettering more often.</string>
+    <string name="ocr_engine_ml_kit_pp_ocr_summary">Fast, with PP-OCRv6 reading again only the bubbles that seem misread. Needs the detector. Downloads 31 MB.</string>
     <string name="ocr_engine_pp_ocr_summary">Misreads far less than ML Kit, but is slower. Downloads 31 MB.</string>
     <string name="translation_pp_ocr_downloading">Downloading PP-OCRv6 (about 31 MB)…</string>
     <string name="translation_ocr_unavailable">PP-OCRv6 unavailable, reading with ML Kit: %1$s</string>

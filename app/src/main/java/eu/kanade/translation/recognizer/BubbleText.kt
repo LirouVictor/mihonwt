@@ -283,7 +283,8 @@ fun boxesWithoutWords(boxes: List<TextBox>, words: List<Word>): List<TextBox> {
     return boxes.filter { box -> words.none { it.isIn(box, pageLetterHeight) } }
 }
 
-private fun wordsByBox(boxes: List<TextBox>, words: List<Word>): Map<TextBox?, List<Word>> {
+/** Returns the [words] in each of [boxes], those in more than one of them in the smallest, and with no box those left. */
+internal fun wordsByBox(boxes: List<TextBox>, words: List<Word>): Map<TextBox?, List<Word>> {
     val pageLetterHeight = words.map { it.letterHeight }.median() ?: 0f
     return words.groupBy { word ->
         boxes

@@ -139,7 +139,7 @@ class TranslationModels(
             name = context.stringResource(WTMR.strings.ocr_engine_pp_ocr),
             bytes = bytes,
             bytesEstimated = false,
-            inUse = preferences.ocrEngine.get() == OcrEngine.PP_OCR,
+            inUse = preferences.ocrEngine.get() in setOf(OcrEngine.PP_OCR, OcrEngine.ML_KIT_PP_OCR),
             lastUsed = lastUsed(PP_OCR),
         )
     }

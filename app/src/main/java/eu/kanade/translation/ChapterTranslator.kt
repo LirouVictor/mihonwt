@@ -77,6 +77,7 @@ import eu.kanade.translation.recognizer.boxesWithoutWords
 import eu.kanade.translation.recognizer.bubbleBlocks
 import eu.kanade.translation.recognizer.checkedByDetector
 import eu.kanade.translation.recognizer.correctionOf
+import eu.kanade.translation.recognizer.detectorScale
 import eu.kanade.translation.recognizer.fixLetteringMistakes
 import eu.kanade.translation.recognizer.grownIntoBubble
 import eu.kanade.translation.recognizer.inBubble
@@ -104,6 +105,7 @@ import eu.kanade.translation.recognizer.withOverlapsJoined
 import eu.kanade.translation.recognizer.withToneBubble
 import eu.kanade.translation.recognizer.withoutStrayMarks
 import eu.kanade.translation.recognizer.wordOf
+import eu.kanade.translation.recognizer.wordsByBox
 import eu.kanade.translation.translator.GeminiTranslator
 import eu.kanade.translation.translator.LanguageModelTranslator
 import eu.kanade.translation.translator.OfflineTranslator
@@ -395,7 +397,9 @@ class ChapterTranslator(
                         // charspot only reads the detector's boxes, and Gemini still needs its text where it skips
                         // a page or reads small letters
                         val detector = if (findsText && source == SourceLanguage.ENGLISH) null else bubbleDetector()
-                        val ocr = paddleOcr(translation)
+                        val rereadsMisread = translationPreferences.ocrEngine.get() == OcrEngine.ML_KIT_PP_OCR
+                        // To read bubbles again, PP-OCRv6 needs the detector to find them
+                        val ocr = if (rereadsMisread && detector == null) null else paddleOcr(translation)
                         if (ocr != null) models.markPaddleUsed()
                         // Baberu only rereads bubbles the detector found
                         val baberu = detector?.let { baberuOcr(translation) }
@@ -429,6 +433,7 @@ class ChapterTranslator(
                                     translationPreferences.ocrEngine.get() == OcrEngine.HAYAI ->
                                     WTMR.strings.ocr_engine_hayai
                                 bubbleReader != null -> WTMR.strings.ocr_engine_charspot
+                                ocr != null && rereadsMisread -> WTMR.strings.ocr_engine_ml_kit_pp_ocr
                                 ocr != null -> WTMR.strings.ocr_engine_pp_ocr
                                 baberu != null -> WTMR.strings.ocr_engine_baberu
                                 else -> WTMR.strings.ocr_engine_ml_kit
@@ -453,12 +458,15 @@ class ChapterTranslator(
                             // The fixes and the dictionary are English, and would take Japanese for unknown names
                             SourceLanguage.JAPANESE -> { text -> text }
                         }
+                        // What PP-OCRv6 has read counts as known, so a name isn't read again in every bubble
+                        val isMisread: (String) -> Boolean = { text -> spelling.looksMisread(text, names + readWords) }
                         recognizeChapter(
                             chapterPages,
                             translation,
                             pageImages,
                             finder,
                             ocr,
+                            isMisread.takeIf { rereadsMisread && ocr != null },
                             baberu,
                             bubbleReader,
                             digitReader,
@@ -776,7 +784,8 @@ class ChapterTranslator(
     /**
      * Returns the text blocks of each page that has any, keyed by the page's file name, passing each such page to
      * [onPage] as soon as it is read, with the blocks' text passed through [fixText]. Puts a small image of each such
-     * page in [images] when given.
+     * page in [images] when given. With [isMisread], ML Kit reads the pages and [paddleOcr] only the bubbles whose text
+     * it takes for misread.
      */
     private suspend fun recognizeChapter(
         chapterPages: ChapterPages,
@@ -784,6 +793,7 @@ class ChapterTranslator(
         images: MutableMap<String, ByteArray>?,
         detector: TextFinder?,
         paddleOcr: PaddleOcr?,
+        isMisread: ((String) -> Boolean)?,
         baberu: BaberuOcr?,
         bubbleReader: BubbleReader?,
         digitReader: PaddleOcr?,
@@ -794,6 +804,7 @@ class ChapterTranslator(
         onPage: suspend (String, PageTranslation) -> Unit,
     ): Map<String, PageTranslation> {
         val pages = mutableMapOf<String, PageTranslation>()
+        val paddleReadsBoxes = paddleOcr != null && isMisread == null && detector != null
         // A strip piece with text at its bottom waits for the next one, which may go on with that text
         var above: StripPiece? = null
         chapterPages.forEach { index, count, fileName, openStream ->
@@ -817,9 +828,9 @@ class ChapterTranslator(
                     val ocrStart = TimeSource.Monotonic.markNow()
                     val ocr = try {
                         when {
-                            // It reads the detector's boxes once they are found
-                            bubbleReader != null -> emptyList<Word>() to 1f
-                            paddleOcr != null -> paddleOcr.read(bitmap) to 1f
+                            // They read the detector's boxes once they are found
+                            bubbleReader != null || paddleReadsBoxes -> emptyList<Word>() to 1f
+                            paddleOcr != null && isMisread == null -> paddleOcr.read(bitmap) to 1f
                             else -> readWithMlKit(bitmap)
                         }
                     } finally {
@@ -831,6 +842,15 @@ class ChapterTranslator(
                 val pixels = bitmap.lightPixels()
                 times.bubbles.addAndGet(bubblesStart.elapsedNow().inWholeMilliseconds)
                 val (pageWords, ocrScale) = ocr
+                val boxesStart = TimeSource.Monotonic.markNow()
+                val wordsInBoxes = when {
+                    paddleOcr == null || textBoxes == null -> pageWords
+                    isMisread != null -> withMisreadBoxes(bitmap, textBoxes, pageWords, paddleOcr, isMisread)
+                    else -> readBoxes(bitmap, textBoxes, paddleOcr)
+                }
+                val boxesMs = boxesStart.elapsedNow().inWholeMilliseconds
+                times.ocr.addAndGet(boxesMs)
+                if (isMisread != null) times.reread.addAndGet(boxesMs)
                 var words = if (bubbleReader != null) {
                     val readerStart = TimeSource.Monotonic.markNow()
                     outermostBoxes(textBoxes.orEmpty())
@@ -841,11 +861,11 @@ class ChapterTranslator(
                         .also { times.ocr.addAndGet(readerStart.elapsedNow().inWholeMilliseconds) }
                 } else {
                     val stackedStart = TimeSource.Monotonic.markNow()
-                    val withStacked = textBoxes?.let { withStackedText(bitmap, it, pageWords, pixels, paddleOcr) }
+                    val withStacked = textBoxes?.let { withStackedText(bitmap, it, wordsInBoxes, pixels, paddleOcr) }
                     val stackedMs = stackedStart.elapsedNow().inWholeMilliseconds
                     times.ocr.addAndGet(stackedMs)
                     times.reread.addAndGet(stackedMs)
-                    withStacked ?: pageWords
+                    withStacked ?: wordsInBoxes
                 }
                 textBoxes?.takeIf { bubbleReader == null }?.let { boxesWithoutWords(it, words) }?.forEach { box ->
                     val rereadStart = TimeSource.Monotonic.markNow()
@@ -1208,11 +1228,12 @@ class ChapterTranslator(
     private val lookedUpSeries = ConcurrentHashMap.newKeySet<Pair<Long, SourceLanguage>>()
 
     /**
-     * Returns PP-OCRv6 when it is chosen to read the pages, loading it the first time, which downloads its models. When
+     * Returns PP-OCRv6 when it is chosen to read the pages, alone or after ML Kit, loading it the first time, which downloads its models. When
      * it can't be loaded, as without a connection, says why and returns null, so ML Kit reads the chapter.
      */
     private suspend fun paddleOcr(translation: Translation): PaddleOcr? {
-        if (translationPreferences.ocrEngine.get() != OcrEngine.PP_OCR) return null
+        val engine = translationPreferences.ocrEngine.get()
+        if (engine != OcrEngine.PP_OCR && engine != OcrEngine.ML_KIT_PP_OCR) return null
         paddleOcr?.let { return it }
         if (!PaddleOcr.isDownloaded(context)) {
             val message = context.stringResource(WTMR.strings.translation_pp_ocr_downloading)
@@ -1842,6 +1863,52 @@ class ChapterTranslator(
             line = line,
             angle = 0f,
         )
+    }
+
+    /** Returns the words in [boxes] of [page], each box read on its own with [paddleOcr]. */
+    private fun readBoxes(page: Bitmap, boxes: List<TextBox>, paddleOcr: PaddleOcr): List<Word> {
+        val outermost = outermostBoxes(boxes)
+        var firstLine = 0
+        return outermost.flatMap { box ->
+            readOnlyBox(page, box, outermost, paddleOcr, firstLine)
+                .also { words -> firstLine = words.maxOfOrNull { it.line + 1 } ?: firstLine }
+        }
+    }
+
+    /**
+     * Returns [words], those of each of [boxes] of [page] whose text [isMisread] replaced with what [paddleOcr] reads
+     * there.
+     */
+    private fun withMisreadBoxes(
+        page: Bitmap,
+        boxes: List<TextBox>,
+        words: List<Word>,
+        paddleOcr: PaddleOcr,
+        isMisread: (String) -> Boolean,
+    ): List<Word> {
+        val outermost = outermostBoxes(boxes)
+        var firstLine = words.maxOfOrNull { it.line + 1 } ?: 0
+        return wordsByBox(outermost, words).flatMap { (box, wordsInBox) ->
+            if (box == null || !isMisread(joinedText(wordsInBox))) return@flatMap wordsInBox
+            readOnlyBox(page, box, outermost, paddleOcr, firstLine)
+                .ifEmpty { return@flatMap wordsInBox }
+                .also { reread -> firstLine = reread.maxOf { it.line + 1 } }
+        }
+    }
+
+    /** Returns what [paddleOcr] reads in [box] of [page], without the words of others of [boxes] beside it. */
+    private fun readOnlyBox(
+        page: Bitmap,
+        box: TextBox,
+        boxes: List<TextBox>,
+        paddleOcr: PaddleOcr,
+        firstLine: Int,
+    ): List<Word> {
+        val left = (box.left - REREAD_MARGIN).toInt().coerceIn(0, page.width - 1)
+        val top = (box.top - REREAD_MARGIN).toInt().coerceIn(0, page.height - 1)
+        val words = readAround(page, box) { paddleOcr.read(it, firstLine, detectorScale(page.width, page.height)) }
+            .map { it.copy(x = it.x + left, y = it.y + top) }
+        return wordsByBox(boxes, words)[box].orEmpty()
     }
 
     /** Reads the text in [box] of [page] on its own with [paddleOcr], which enlarges small images itself. */

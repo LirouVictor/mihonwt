@@ -90,7 +90,9 @@
     <string name="pref_ocr_engine">Quem lê o texto</string>
     <string name="ocr_engine_ml_kit">ML Kit</string>
     <string name="ocr_engine_pp_ocr">PP-OCRv6</string>
+    <string name="ocr_engine_ml_kit_pp_ocr">ML Kit + PP-OCRv6</string>
     <string name="ocr_engine_ml_kit_summary">Rápido, mas erra mais em letra de quadrinhos.</string>
+    <string name="ocr_engine_ml_kit_pp_ocr_summary">Rápido: o PP-OCRv6 relê só os balões que parecem ter saído errados. Precisa do detector. Baixa 31 MB.</string>
     <string name="ocr_engine_pp_ocr_summary">Erra bem menos que o ML Kit, porém é mais lento. Baixa 31 MB.</string>
     <string name="translation_pp_ocr_downloading">Baixando o PP-OCRv6 (cerca de 31 MB)…</string>
     <string name="translation_ocr_unavailable">PP-OCRv6 indisponível, lendo com o ML Kit: %1$s</string>

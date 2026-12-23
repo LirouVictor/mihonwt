@@ -32,15 +32,19 @@ class PaddleOcr private constructor(
     private val models: PaddleModels,
 ) : Closeable {
 
-    /** Returns the words on [page], at its coordinates, with lines numbered from [firstLine]. */
-    fun read(page: Bitmap, firstLine: Int = 0): List<Word> {
-        val lines = findLines(page)
+    /**
+     * Returns the words on [page], at its coordinates, with lines numbered from [firstLine]. Its lines are looked for on
+     * the page enlarged [scale] times, which a crop of a page is given as [detectorScale] gives it for the whole page:
+     * enlarged as if it were a page itself, every bubble would take as long as one.
+     */
+    fun read(page: Bitmap, firstLine: Int = 0, scale: Float = detectorScale(page.width, page.height)): List<Word> {
+        val lines = findLines(page, scale)
         var number = firstLine
         return lines.flatMap { line -> readLine(page, line)?.let { lineWords(it, line, number++) }.orEmpty() }
     }
 
-    private fun findLines(page: Bitmap): List<TextLine> {
-        val (width, height) = detectorInputSize(page.width, page.height)
+    private fun findLines(page: Bitmap, scale: Float): List<TextLine> {
+        val (width, height) = detectorInputSize(page.width, page.height, scale)
         val input = page.scale(width, height)
         val pixels = IntArray(width * height)
         input.getPixels(pixels, 0, width, 0, 0, width, height)
@@ -261,20 +265,24 @@ internal class TextLine(val crop: Box, val bounds: Box)
 /** What the recognizer read on a line: classes by [indices], each from step [starts] to [ends]. */
 internal class Decoded(val indices: IntArray, val starts: IntArray, val ends: IntArray)
 
+/** Returns how much a page of [width] by [height] is enlarged for its shorter side to be at least [DET_MIN_SIDE]. */
+internal fun detectorScale(width: Int, height: Int): Float = max(1f, DET_MIN_SIDE.toFloat() / min(width, height))
+
 /**
- * Returns the size the detector reads a page of [width] by [height] at: sides a multiple of 32, the shorter at least
- * [DET_MIN_SIDE] where the longer can stay at most [DET_MAX_SIDE], as PaddleOCR reads pages. Its own limit of 2000
- * read large comic pages no better and much slower.
+ * Returns the size the detector reads a page of [width] by [height] at: enlarged [scale] times where the longer side can
+ * stay at most [DET_MAX_SIDE], with sides a multiple of 32, as PaddleOCR reads pages. Its own limit of 2000 read large
+ * comic pages no better and much slower.
  */
-internal fun detectorInputSize(width: Int, height: Int): Pair<Int, Int> {
+internal fun detectorInputSize(
+    width: Int,
+    height: Int,
+    scale: Float = detectorScale(width, height),
+): Pair<Int, Int> {
     // Unlike PaddleOCR, a long thin crop isn't enlarged past the longest side, which took gigabytes for a caption
-    val scale = min(
-        DET_MAX_SIDE.toFloat() / max(width, height),
-        max(1f, DET_MIN_SIDE.toFloat() / min(width, height)),
-    )
+    val cappedScale = min(DET_MAX_SIDE.toFloat() / max(width, height), scale)
 
     // Halves round to even, as in PaddleOCR's Python
-    fun side(length: Int) = max(32, round(length * scale / 32.0).toInt() * 32)
+    fun side(length: Int) = max(32, round(length * cappedScale / 32.0).toInt() * 32)
     return side(width) to side(height)
 }
 
