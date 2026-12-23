@@ -13,7 +13,9 @@ no mesmo PR que o corrige.
 | Atualização vinda do Mihon | Extensões feitas para a biblioteca 1.4 pararam de carregar | v0.0.93 (#97) | Só a conferência manual |
 | v0.0.94 (#102): busca de atualização pelas páginas do GitHub quando a API recusa | A tela de atualização ficava sem as notas da versão | v0.0.101 (#112) | `ReleaseNotesPageTest` |
 | v0.0.100 (#109): pintura limitada ao contorno arredondado do balão | Sobravam pedaços de letras japonesas nos cantos | v0.0.102 (#114): a caixa das letras originais também é pintada | Só a conferência manual |
-| v0.0.104 (#117): perguntar de novo sobre os balões que o modelo marca como ruído | Rabiscos e rostos lidos como texto ganhavam uma frase inventada | #118: só pergunta de novo sobre frases dentro de balões | `MissingBlocksTest`, `BubbleReaderTest` |
+| v0.0.104 (#117): perguntar de novo sobre os balões que o modelo marca como ruído | Rabiscos e rostos lidos como texto ganhavam uma frase inventada | #118: só pergunta de novo sobre o que parece fala dentro de balões | `MissingBlocksTest`, `BubbleReaderTest`, `repetir.sh` |
+| #118, antes de lançar: não perguntar de novo sobre textos com menos de 10 letras | Falas curtas de verdade, como “WHAT?!”, perdiam a segunda tentativa | #118: vale a forma das letras, não só a quantidade | `MissingBlocksTest`, `repetir.sh` |
+| #118, antes de lançar: não pintar o rosto ao lado do balão com o MangaLens | Num manhwa, o personagem que o modelo tinha deixado de fora passou a ser pintado | #118: o que o modelo deixou de fora sai primeiro | `BubbleMaskTest`, `repetir.sh` |
 
 O desenho na tela (`TranslationRenderer`) quase não tem testes automáticos. Por isso os casos de posição e pintura
 dependem de olhar as páginas.
@@ -21,9 +23,10 @@ dependem de olhar as páginas.
 ## Antes de lançar uma versão
 
 1. Rode `./gradlew check`.
-2. Repita a etapa alterada em capítulos já salvos, com o código de antes e o de depois. Use pelo menos um em inglês
-   e um em japonês, e inclua o capítulo que motivou cada caso da tabela na mesma etapa.
-3. Liste todo bloco que mudou e olhe cada um na página. Um bloco que mudou sem motivo é uma regressão.
+2. Rode [`repetir.sh`](TESTES.md#repetir-todos-os-capítulos-salvos) na pasta de capítulos salvos. Ela deve ter o
+   capítulo que motivou cada caso da tabela na leitura ou na pintura. O que o comando não cobre precisa ser repetido à
+   parte.
+3. Olhe cada bloco que mudou na página. Um bloco que mudou sem motivo é uma regressão. Aceite o resultado novo só depois.
 4. Siga o efeito pelas etapas seguintes: glossário, revisão, cada tradutor, pintura e desenho. O caso da v0.0.104
    apareceu numa etapa diferente da que foi alterada.
 5. Escreva no PR quais capítulos foram conferidos e o que não foi testado no celular.
