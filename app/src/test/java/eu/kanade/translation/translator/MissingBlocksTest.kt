@@ -75,22 +75,32 @@ class MissingBlocksTest {
         val inBubble = listOf(Area(0f, 0f, 20f, 20f))
         val page = PageTranslation(
             blocks = mutableListOf(
-                block("い").copy(bubble = inBubble),
-                block("ろ"),
+                block("全否定はできないけど").copy(bubble = inBubble),
+                block("後追いで被害が拡大する"),
                 block("colamanga.com").copy(bubble = inBubble),
+                block("リリバリリリリーリバリ").copy(bubble = inBubble, isOverArt = true),
+                block("etee\nT").copy(bubble = inBubble),
+                block("Δ非").copy(bubble = inBubble),
+                block("ちょー").copy(bubble = inBubble),
+                block("WHAT?!").copy(bubble = inBubble),
             ),
         )
         val model = Skipper(
             listOf(
-                """{"001.jpg":{"0":"RTMTH","1":"RTMTH","2":"RTMTH"}}""",
-                """{"001.jpg":{"0":"I"}}""",
+                """{"001.jpg":{"0":"RTMTH","1":"RTMTH","2":"RTMTH","3":"RTMTH","4":"RTMTH",
+                    |"5":"RTMTH","6":"RTMTH","7":"RTMTH"}}
+                """.trimMargin(),
+                """{"001.jpg":{"0":"I","6":"A","7":"B"}}""",
             ),
         )
 
         model.translate(mapOf("001.jpg" to page), "Series", emptyMap(), emptyMap(), {}, null)
 
-        assertEquals("""{"001.jpg":{"0":"い"}}""", model.inputs[1])
-        assertEquals(listOf("I"), page.blocks.map { it.translation })
+        assertEquals(
+            """{"001.jpg":{"0":"全否定はできないけど","6":"ちょー","7":"WHAT?!"}}""",
+            model.inputs[1],
+        )
+        assertEquals(listOf("I", "A", "B"), page.blocks.map { it.translation })
     }
 
     @Test

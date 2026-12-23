@@ -39,11 +39,16 @@ class CharspotOcr private constructor(
             session.run(mapOf(IMAGE_INPUT to tensor)).use { result ->
                 @Suppress("UNCHECKED_CAST")
                 val boxes = result.get(BOXES_OUTPUT).get().value as Array<FloatArray>
+                val scores = result.get(SCORES_OUTPUT).get().value as FloatArray
                 val ids = result.get(IDS_OUTPUT).get().value as LongArray
                 val order = result.get(ORDER_OUTPUT).get().value as LongArray
                 val text = order.joinToString("") { characters.getOrElse(ids[it.toInt()].toInt()) { "" } }
                 val sizes = boxes.map { (left, top, right, bottom) -> max(right - left, bottom - top) }
-                Reading(text, (sizes.median() ?: 0f) / input.scale)
+                Reading(
+                    text = text,
+                    letterSize = (sizes.median() ?: 0f) / input.scale,
+                    confidence = scores.average().toFloat(),
+                )
             }
         }
     }
@@ -99,6 +104,7 @@ class CharspotOcr private constructor(
 
         private const val IMAGE_INPUT = "img"
         private const val BOXES_OUTPUT = "boxes"
+        private const val SCORES_OUTPUT = "scores"
         private const val IDS_OUTPUT = "ids"
         private const val ORDER_OUTPUT = "order"
 

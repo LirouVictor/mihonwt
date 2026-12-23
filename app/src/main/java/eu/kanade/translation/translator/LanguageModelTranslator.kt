@@ -6,6 +6,7 @@ package eu.kanade.translation.translator
 import eu.kanade.translation.model.FoundText
 import eu.kanade.translation.model.PageTranslation
 import eu.kanade.translation.model.joinLines
+import eu.kanade.translation.recognizer.isCjk
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -242,7 +243,7 @@ abstract class LanguageModelTranslator(
 
     /**
      * Returns the indices of the blocks of each page of [pages] that [output] has no translation for, or marks as noise
-     * though they are in a bubble and hold no site link.
+     * though they are in a bubble and hold speech rather than a site link.
      */
     private fun missingBlocks(pages: Map<String, PageTranslation>, output: JsonObject): Map<String, List<Int>> {
         return pages.mapValues { (name, page) ->
@@ -253,9 +254,26 @@ abstract class LanguageModelTranslator(
                 val block = page.blocks[i]
                 translation.contains(WATERMARK_PLACEHOLDER) &&
                     block.bubble.isNotEmpty() &&
+                    !block.isOverArt &&
+                    looksLikeSpeech(block.text) &&
                     !SITE_LINK.containsMatchIn(block.text)
             }
         }.filterValues { it.isNotEmpty() }
+    }
+
+    /**
+     * Whether [text] is a sentence, or a short line written as comics letter them: all Japanese or mostly capitals.
+     * Faces and scribbles OCR read as text gave a few small letters or mixed scripts, and models make up a line for
+     * them when asked again.
+     */
+    private fun looksLikeSpeech(text: String): Boolean {
+        val letters = text.filter(Char::isLetter)
+        return when {
+            letters.length >= MIN_SENTENCE_LETTERS -> true
+            letters.length < MIN_SHORT_LINE_LETTERS -> false
+            letters.any(Char::isCjk) -> letters.all { it.isCjk() }
+            else -> letters.count(Char::isUpperCase) * 2 > letters.length
+        }
     }
 
     /** Returns the names of the models this API key can use, to pick one from. */
@@ -286,6 +304,9 @@ abstract class LanguageModelTranslator(
 
     private companion object {
         private const val WATERMARK_PLACEHOLDER = "RTMTH"
+
+        private const val MIN_SENTENCE_LETTERS = 10
+        private const val MIN_SHORT_LINE_LETTERS = 2
         private val SITE_LINK = Regex("""https?:|www\.|[a-z0-9]\.[a-z]{2,}""", RegexOption.IGNORE_CASE)
 
         // Page names are file names, which never start with an underscore

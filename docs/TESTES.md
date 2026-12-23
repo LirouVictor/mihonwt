@@ -65,6 +65,39 @@ em CPU. Não chama tradutores ou revisores remotos. O CSV contém falas e tradu�
   releitura com Baberu, ML Kit, emendas, ordem de leitura e renderização do Android. Os horários do computador
   não são estimativas do celular.
 
+## Repetir todos os capítulos salvos
+
+Antes de lançar uma mudança na leitura ou na pintura, repita os capítulos já conferidos:
+
+```sh
+./tools/avaliacao/repetir.sh ../regressao
+```
+
+O comando passa cada página pelo código Kotlin do app, com os modelos de verdade, e compara os blocos com o último
+resultado aceito. Ele lista os que surgiram, sumiram ou mudaram de texto, lugar ou pintura, e os que passaram a ser
+perguntados de novo ao tradutor. Para as mudanças visíveis, grava em `build/avaliacao/repetir/` imagens com o original,
+o antes e o agora: em verde, o que é pintado; em vermelho, onde entra a tradução. Sai com erro se algo mudou.
+
+Olhe cada mudança. Se todas forem esperadas, aceite o resultado novo:
+
+```sh
+./tools/avaliacao/repetir.sh --aceitar ../regressao
+```
+
+Cada capítulo é uma pasta com `paginas/`, as imagens. Os em inglês têm também `palavras.json`, um objeto com o nome de
+cada página, sem extensão, e as `words` dela no JSON que o app salva. `aceito.json` é criado pelo `--aceitar`. Para
+repetir só alguns capítulos, ponha os nomes depois da pasta. As páginas têm direitos autorais: deixe a pasta fora do Git.
+
+Ao corrigir um erro novo, acrescente à pasta o capítulo em que ele apareceu.
+
+- **O que não cobre.** A leitura do ML Kit, que vem pronta do celular, a releitura com PP-OCRv6, a correção
+  ortográfica, os balões com fundo de arte ou de tom, as emendas de manhwa, as respostas dos tradutores e o desenho da
+  tradução na tela.
+- **O que manter igual.** `RepeatChaptersTest.kt` repete a ordem das etapas de `ChapterTranslator.recognizeChapter`.
+  Se ela mudar no app, mude ali também.
+- **Preparo.** A primeira execução baixa os modelos para `build/avaliacao/modelos`. `MIHONWT_MODELOS` escolhe outra
+  pasta, `PYTHON` outro Python e `GRADLE_OPCOES` acrescenta opções ao Gradle, como `--offline`.
+
 ## No Android
 
 Com JDK 21 e Android SDK, execute `./gradlew check`. Para validar a configuração rápida, salve primeiro

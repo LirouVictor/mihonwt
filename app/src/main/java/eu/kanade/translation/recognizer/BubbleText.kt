@@ -138,12 +138,13 @@ fun TranslationBlock.checkedByDetector(
         .minByOrNull { (it.right - it.left) * (it.bottom - it.top) }
         ?: return placed
     val outline = box.outline
-    return when {
+    val checked = when {
         outline != null -> placed.inOutline(outline)
         box.isOverArt && placed.bubble.isNotEmpty() && isOnArt(pixels, imageWidth, imageHeight) -> this
         box.mayBeSoundEffect -> placed.nearLettering(box, symHeight)
         else -> placed
     }
+    return checked.copy(isOverArt = box.isOverArt && outline == null)
 }
 
 /** Whether most of a ring around this block's text, from half a letter to a letter and a half out, isn't light. */

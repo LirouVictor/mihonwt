@@ -130,8 +130,12 @@ class BubbleTextTest {
             BooleanArray((right - left) * (bottom - top)) { isLight }
         }
 
-        assertEquals(block, block.checkedByDetector(placed, boxes, page(isLight = false), 1000, 1000))
-        assertEquals(placed, block.checkedByDetector(placed, boxes, page(isLight = true), 1000, 1000))
+        val overArt = block.copy(isOverArt = true)
+        assertEquals(overArt, block.checkedByDetector(placed, boxes, page(isLight = false), 1000, 1000))
+        assertEquals(
+            placed.copy(isOverArt = true),
+            block.checkedByDetector(placed, boxes, page(isLight = true), 1000, 1000),
+        )
     }
 
     @Test
