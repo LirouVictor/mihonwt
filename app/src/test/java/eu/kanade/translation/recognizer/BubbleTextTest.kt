@@ -135,6 +135,29 @@ class BubbleTextTest {
     }
 
     @Test
+    fun `lettering without a bubble keeps the light space only near it`() {
+        val boxes = listOf(TextBox(100f, 100f, 200f, 300f, isOverArt = true, mayBeSoundEffect = true))
+        val block = TranslationBlock(
+            text = "A",
+            width = 100f,
+            height = 200f,
+            x = 100f,
+            y = 100f,
+            symHeight = 50f,
+            symWidth = 50f,
+            angle = 0f,
+        )
+        val placed = block.copy(bubble = listOf(Area(0f, 150f, 600f, 20f), Area(0f, 600f, 600f, 20f)))
+        val light = LightPixels { left, top, right, bottom -> BooleanArray((right - left) * (bottom - top)) { true } }
+
+        val kept = block.checkedByDetector(placed, boxes, light, 1000, 1000)
+
+        // A letter around the lettering, and 10 more for the margin, a twentieth of that width
+        assertEquals(listOf(Area(40f, 150f, 220f, 20f)), kept.bubble)
+        assertEquals(null, kept.outline)
+    }
+
+    @Test
     fun `a block's bubble that ran out of the outline around it is cut back to it`() {
         val outline = TextBox(100f, 100f, 200f, 300f)
         val boxes = listOf(TextBox(120f, 150f, 180f, 250f, outline), TextBox(400f, 400f, 450f, 450f))

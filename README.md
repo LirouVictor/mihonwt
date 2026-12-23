@@ -156,7 +156,8 @@ MihonWT builds like Mihon: `./gradlew assembleRelease` with JDK 21 and the Andro
 * [Baberu OCR](https://huggingface.co/genshiai-daichi/baberu-ocr) for rereading manga lettering.
 * [manga-ocr-charspot](https://huggingface.co/muscgab/manga-ocr-charspot-small) by muscgab for reading Japanese
   bubbles (code Apache-2.0; weights CC BY-NC-SA 4.0, non-commercial use only), with ogkalu's detector downloaded to
-  find Japanese captions and [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) by Kellenok to read
+  find Japanese captions, [AnimeText](https://huggingface.co/deepghs/AnimeText_yolo) by deepghs (GPL-3.0) to find
+  lettering outside bubbles and [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) by Kellenok to read
   their numbers again.
 * [Hayai OCR](https://huggingface.co/JustANormalTinkerer/hayai-ocr-v2.7-supernova) by JustANormalTinkerer, an optional
   Japanese reader.

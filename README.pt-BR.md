@@ -110,7 +110,8 @@ O módulo de tradução começou no [TachiyomiAT](https://github.com/mannu691/Ta
 [manga-ocr-charspot](https://huggingface.co/muscgab/manga-ocr-charspot-small) de muscgab (modelo livre só para
 uso não comercial, CC BY-NC-SA 4.0), [Ascon Bubble](https://huggingface.co/drmzero/ascon-bubble) de drmzero,
 treinado a partir do [detector de ogkalu](https://huggingface.co/ogkalu/comic-text-and-bubble-detector), que o app
-também baixa para raws em japonês, [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) de Kellenok,
+também baixa para raws em japonês, [AnimeText](https://huggingface.co/deepghs/AnimeText_yolo) de deepghs (GPL-3.0),
+que acha textos fora dos balões, [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) de Kellenok,
 que relê os números em japonês, [Hayai OCR](https://huggingface.co/JustANormalTinkerer/hayai-ocr-v2.7-supernova) de
 JustANormalTinkerer, leitor opcional de japonês, os modelos opcionais que contornam os balões,
 [MangaLens](https://huggingface.co/huyvux3005/manga109-segmentation-bubble) de huyvux3005 (só para uso não

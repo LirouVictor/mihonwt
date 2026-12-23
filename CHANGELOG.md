@@ -80,6 +80,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Remove the "Refresh library covers" advanced setting, since a library update with "Automatically refresh metadata" turned on does the same ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Fixed
+- Shouts, captions and titles drawn over the art without a speech bubble are now found and translated in raw Japanese manga, leaving sound effects as they are. This needs a one-time download of about 11 MB.
 - Speech bubbles that Gemini or another language model takes for noise are sent once more, instead of being left out of the translation.
 - The paint behind a translation no longer spills past the corners of a slanted or pointed speech bubble in raw Japanese manga.
 - Translate the short lines of raw Japanese manga with a single kanji or kana, like "何?", which were left untranslated.

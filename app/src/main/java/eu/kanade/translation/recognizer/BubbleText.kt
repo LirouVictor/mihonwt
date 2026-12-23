@@ -100,6 +100,8 @@ class TextBox(
     val outline: TextBox? = null,
     /** Whether the detector found this text outside any bubble. */
     val isOverArt: Boolean = false,
+    /** Whether the detector that found this text also takes sound effects for text. */
+    val mayBeSoundEffect: Boolean = false,
 )
 
 /**
@@ -111,7 +113,7 @@ internal fun withOutlines(texts: List<TextBox>, outlines: List<TextBox>): List<T
         .filter { text.shareInside(it) >= MIN_SHARE_IN_OUTLINE }
         .minByOrNull { (it.right - it.left) * (it.bottom - it.top) }
         ?: return@map text
-    TextBox(text.left, text.top, text.right, text.bottom, outline, text.isOverArt)
+    TextBox(text.left, text.top, text.right, text.bottom, outline, text.isOverArt, text.mayBeSoundEffect)
 }
 
 /**
@@ -119,7 +121,8 @@ internal fun withOutlines(texts: List<TextBox>, outlines: List<TextBox>): List<T
  * this block's center. Inside the [TextBox.outline] the detector found around its bubble, its bubble and box are cut
  * down to it, as a dashed outline lets the bubble's fill and the box's growth run out into the art. Text the detector
  * found outside bubbles, with art around it, stays this block without a bubble: the light space its fill found was
- * only the white edging around its letters. [pixels] are those of a page of [imageWidth] by [imageHeight].
+ * only the white edging around its letters. Other lettering without a bubble keeps the fill only near it, as nothing
+ * else stops the fill from running out into the art. [pixels] are those of a page of [imageWidth] by [imageHeight].
  */
 fun TranslationBlock.checkedByDetector(
     placed: TranslationBlock,
@@ -138,6 +141,7 @@ fun TranslationBlock.checkedByDetector(
     return when {
         outline != null -> placed.inOutline(outline)
         box.isOverArt && placed.bubble.isNotEmpty() && isOnArt(pixels, imageWidth, imageHeight) -> this
+        box.mayBeSoundEffect -> placed.nearLettering(box, symHeight)
         else -> placed
     }
 }
@@ -168,6 +172,17 @@ private fun TranslationBlock.isOnArt(pixels: LightPixels, imageWidth: Int, image
         if (!isLight) dark++
     }
     return ring > 0 && dark >= ring * MIN_ART_SHARE
+}
+
+/** This block with its bubble and box cut down to [box], the box around its lettering, and [letterSize] around it. */
+private fun TranslationBlock.nearLettering(box: TextBox, letterSize: Float): TranslationBlock {
+    val area = TextBox(
+        left = box.left - letterSize,
+        top = box.top - letterSize,
+        right = box.right + letterSize,
+        bottom = box.bottom + letterSize,
+    )
+    return inOutline(area).copy(outline = null)
 }
 
 /** This block with its bubble and box cut down to [outline], the box a detector found around its whole bubble. */

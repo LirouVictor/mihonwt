@@ -45,6 +45,7 @@ import eu.kanade.translation.model.Translation
 import eu.kanade.translation.model.TranslationBlock
 import eu.kanade.translation.model.joinLines
 import eu.kanade.translation.model.onlinePageName
+import eu.kanade.translation.recognizer.AnimeTextDetector
 import eu.kanade.translation.recognizer.BaberuOcr
 import eu.kanade.translation.recognizer.BubbleDetector
 import eu.kanade.translation.recognizer.BubbleReader
@@ -56,6 +57,7 @@ import eu.kanade.translation.recognizer.HayaiOcr
 import eu.kanade.translation.recognizer.JoinedTextFinder
 import eu.kanade.translation.recognizer.Letter
 import eu.kanade.translation.recognizer.LightPixels
+import eu.kanade.translation.recognizer.LooseTextFinder
 import eu.kanade.translation.recognizer.MobileSam
 import eu.kanade.translation.recognizer.OcrSpelling
 import eu.kanade.translation.recognizer.OgkaluDetector
@@ -82,6 +84,7 @@ import eu.kanade.translation.recognizer.inReadingOrder
 import eu.kanade.translation.recognizer.inShape
 import eu.kanade.translation.recognizer.isCjk
 import eu.kanade.translation.recognizer.isCorrectionOf
+import eu.kanade.translation.recognizer.isSpeechOverArt
 import eu.kanade.translation.recognizer.isStripPiece
 import eu.kanade.translation.recognizer.joinedText
 import eu.kanade.translation.recognizer.letterShare
@@ -400,17 +403,25 @@ class ChapterTranslator(
                         val bubbleReader = detector?.let { bubbleReader(translation) }
                         val ogkalu = bubbleReader?.let { ogkaluDetector(translation) }
                         if (ogkalu != null) models.markOgkaluUsed()
+                        val animeText = bubbleReader?.let { animeTextDetector(translation) }
+                        if (animeText != null) models.markAnimeTextUsed()
                         // charspot loses digits of numbers set sideways in columns, which Hayai keeps
                         val digitReader = bubbleReader
                             ?.takeIf { translationPreferences.ocrEngine.get() == OcrEngine.CHARSPOT }
                             ?.let { mangaDigitReader(translation) }
                         if (digitReader != null) models.markMangaDigitsUsed()
-                        // Bubble readers read only what the detectors find, and ogkalu finds captions over the art that
-                        // the app's detector misses on Japanese pages
-                        val finder = if (detector != null && ogkalu != null) {
+                        // Bubble readers read only what the detectors find. On Japanese pages the app's detector misses
+                        // captions over the art, which ogkalu finds, and shouts drawn without a bubble, which AnimeText
+                        // finds
+                        val bubbleFinder = if (detector != null && ogkalu != null) {
                             JoinedTextFinder(detector, ogkalu)
                         } else {
                             detector
+                        }
+                        val finder = if (bubbleFinder != null && animeText != null) {
+                            LooseTextFinder(bubbleFinder, animeText)
+                        } else {
+                            bubbleFinder
                         }
                         times.ocrEngine = context.stringResource(
                             when {
@@ -823,7 +834,10 @@ class ChapterTranslator(
                 var words = if (bubbleReader != null) {
                     val readerStart = TimeSource.Monotonic.markNow()
                     outermostBoxes(textBoxes.orEmpty())
-                        .mapIndexedNotNull { line, box -> readBox(bitmap, box, bubbleReader, digitReader, line, times) }
+                        .mapIndexedNotNull { line, box ->
+                            readBox(bitmap, box, bubbleReader, digitReader, line, times)
+                                ?.takeIf { !box.mayBeSoundEffect || isSpeechOverArt(it.text) }
+                        }
                         .also { times.ocr.addAndGet(readerStart.elapsedNow().inWholeMilliseconds) }
                 } else {
                     val stackedStart = TimeSource.Monotonic.markNow()
@@ -1179,6 +1193,7 @@ class ChapterTranslator(
     private var hayaiOcr: HayaiOcr? = null
 
     private var ogkalu: OgkaluDetector? = null
+    private var animeText: AnimeTextDetector? = null
 
     private var mangaDigitReader: PaddleOcr? = null
 
@@ -1345,6 +1360,32 @@ class ChapterTranslator(
             logcat(LogPriority.ERROR, e)
             val message = context.stringResource(
                 WTMR.strings.translation_ogkalu_unavailable,
+                e.message ?: e.toString(),
+            )
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+            null
+        }
+    }
+
+    /**
+     * Returns the detector of lettering without a bubble, loading it the first time, which downloads its model. When it
+     * can't be loaded, says why and returns null, so that lettering is left as drawn.
+     */
+    private suspend fun animeTextDetector(translation: Translation): AnimeTextDetector? {
+        animeText?.let { return it }
+        if (!AnimeTextDetector.isDownloaded(context)) {
+            val message = context.stringResource(WTMR.strings.translation_anime_text_downloading)
+            withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }
+        }
+        return try {
+            translation.downloading(WTMR.strings.translation_model_anime_text) { listener ->
+                AnimeTextDetector.load(context, listener)
+            }.also { animeText = it }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.ERROR, e)
+            val message = context.stringResource(
+                WTMR.strings.translation_anime_text_unavailable,
                 e.message ?: e.toString(),
             )
             withContext(Dispatchers.Main) { context.toast(message, Toast.LENGTH_LONG) }

@@ -1,0 +1,15 @@
+{
+  "uniqueId": "huggingface.co:deepghs:AnimeText_yolo",
+  "artifactVersion": "yolo12n",
+  "name": "AnimeText detector",
+  "description": "Model that finds lettering outside speech bubbles for translation, downloaded for raw Japanese manga.",
+  "website": "https://huggingface.co/deepghs/AnimeText_yolo",
+  "developers": [
+    {
+      "name": "deepghs"
+    }
+  ],
+  "licenses": [
+    "GPL-3.0"
+  ]
+}
