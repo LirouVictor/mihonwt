@@ -15,6 +15,7 @@ no mesmo PR que o corrige.
 | v0.0.95 (#103): tirar frases japonesas da lista de nomes aprendidos | O glossário japonês era apagado a cada abertura: cada capítulo traduzia os termos do seu jeito e buscava a série de novo | v0.0.106: só a lista de nomes em inglês deixa os termos japoneses de fora | Só a conferência manual |
 | v0.0.100 (#109): pintura limitada ao contorno arredondado do balão | Sobravam pedaços de letras japonesas nos cantos | v0.0.102 (#114): a caixa das letras originais também é pintada | Só a conferência manual |
 | v0.0.104 (#117): perguntar de novo sobre os balões que o modelo marca como ruído | Rabiscos e rostos lidos como texto ganhavam uma frase inventada | #118: só pergunta de novo sobre o que parece fala dentro de balões | `MissingBlocksTest`, `BubbleReaderTest`, `repetir.sh` |
+| v0.0.105 (#118): descartar leituras duvidosas sobre a arte | Um rótulo desenhado na cena (JJK 271, página 5) e textos da revista nas páginas 1 a 3 deixaram de ser traduzidos | Ainda sem correção | Nada |
 | #118, antes de lançar: não perguntar de novo sobre textos com menos de 10 letras | Falas curtas de verdade, como “WHAT?!”, perdiam a segunda tentativa | #118: vale a forma das letras, não só a quantidade | `MissingBlocksTest`, `repetir.sh` |
 | #118, antes de lançar: não pintar o rosto ao lado do balão com o MangaLens | Num manhwa, o personagem que o modelo tinha deixado de fora passou a ser pintado | #118: o que o modelo deixou de fora sai primeiro | `BubbleMaskTest`, `repetir.sh` |
 
