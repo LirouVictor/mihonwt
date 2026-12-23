@@ -400,7 +400,17 @@ fun TranslationBlock.inShape(
     }
     val isBetween = inside.betweenKept(cols, rows)
     val bubble = enclosedCells(cols, rows) { inside[it] || (isBetween(it) && isOwnLetter(it)) }
-    keepArt(bubble, inside, cols, left, top, cell, symHeight * ART_MIN_LINES, others + this)
+    // The shape can reach over a drawing beside the bubble, as a small one of who is speaking
+    val light = pixels.read(left, top, right, bottom)
+    val isLightInside = BooleanArray(cols * rows) { index ->
+        val fromX = index % cols * cell
+        val fromY = index / cols * cell
+        inside[index] &&
+            (fromY..<min(fromY + cell, bottom - top)).all { y ->
+                (fromX..<min(fromX + cell, right - left)).all { x -> light[y * (right - left) + x] }
+            }
+    }
+    keepArt(bubble, isLightInside, cols, left, top, cell, symHeight * ART_MIN_LINES, others + this)
     return laidOutIn(bubble, cols, rows, left, top, cell, others) ?: placed
 }
 

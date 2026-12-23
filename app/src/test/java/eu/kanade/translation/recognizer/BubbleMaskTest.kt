@@ -342,6 +342,25 @@ class BubbleMaskTest {
     }
 
     @Test
+    fun `a face the shape reaches over is left alone`() {
+        val page = page()
+        page.dark(180, 142, 260, 158)
+        // Crossing lines, as those of a face
+        page.dark(100, 148, 140, 152)
+        page.dark(118, 130, 122, 170)
+        val text = block(180f, 142f, 80f, 16f)
+        val others = listOf(text)
+        val pixels = page.pixels()
+        val byLight = text.inBubble(width, height, others, pixels)!!
+
+        val placed = text.inShape(ellipse, byLight, width, height, others, pixels)
+
+        assertFalse(placed.covers(105f, 150f))
+        assertFalse(placed.covers(120f, 135f))
+        assertTrue(placed.covers(200f, 150f))
+    }
+
+    @Test
     fun `corners of the text's box past the outline stay unpainted`() {
         val page = page()
         val text = block(110f, 80f, 180f, 140f)
