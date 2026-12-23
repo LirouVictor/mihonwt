@@ -243,7 +243,7 @@ abstract class LanguageModelTranslator(
 
     /**
      * Returns the indices of the blocks of each page of [pages] that [output] has no translation for, or marks as noise
-     * though they are in a bubble and hold speech rather than a site link.
+     * though they hold speech, or a caption drawn over the art, rather than a site link.
      */
     private fun missingBlocks(pages: Map<String, PageTranslation>, output: JsonObject): Map<String, List<Int>> {
         return pages.mapValues { (name, page) ->
@@ -252,10 +252,9 @@ abstract class LanguageModelTranslator(
                 val translation = (translations?.get(i.toString()) as? JsonPrimitive)?.contentOrNull
                     ?: return@filter true
                 val block = page.blocks[i]
+                val isInBubble = block.bubble.isNotEmpty() && !block.isOverArt
                 translation.contains(WATERMARK_PLACEHOLDER) &&
-                    block.bubble.isNotEmpty() &&
-                    !block.isOverArt &&
-                    looksLikeSpeech(block.text) &&
+                    (if (isInBubble) looksLikeSpeech(block.text) else looksLikeCaption(block.text)) &&
                     !SITE_LINK.containsMatchIn(block.text)
             }
         }.filterValues { it.isNotEmpty() }
@@ -275,6 +274,10 @@ abstract class LanguageModelTranslator(
             else -> letters.count(Char::isUpperCase) * 2 > letters.length
         }
     }
+
+    /** Whether [text], read over the art, is as long as no scribble was and has kanji, unlike the hatching read as kana. */
+    private fun looksLikeCaption(text: String): Boolean =
+        text.count(Char::isLetter) >= MIN_SENTENCE_LETTERS && text.any { it in KANJI }
 
     /** Returns the names of the models this API key can use, to pick one from. */
     abstract suspend fun models(): List<String>
@@ -307,6 +310,7 @@ abstract class LanguageModelTranslator(
 
         private const val MIN_SENTENCE_LETTERS = 10
         private const val MIN_SHORT_LINE_LETTERS = 2
+        private val KANJI = '\u4E00'..'\u9FFF'
         private val SITE_LINK = Regex("""https?:|www\.|[a-z0-9]\.[a-z]{2,}""", RegexOption.IGNORE_CASE)
 
         // Page names are file names, which never start with an underscore

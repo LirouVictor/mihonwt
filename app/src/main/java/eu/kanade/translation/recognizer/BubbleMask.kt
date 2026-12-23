@@ -386,7 +386,7 @@ fun TranslationBlock.inShape(
         )
         return placed.copy(outline = outline)
     }
-    val cell = (max(symHeight, 1f) / CELLS_PER_LINE).roundToInt().coerceAtLeast(1)
+    val cell = (max(symHeight, 1f) / CELLS_PER_LINE).roundToInt().coerceIn(1, MAX_SHAPE_CELL)
     val cols = (right - left + cell - 1) / cell
     val rows = (bottom - top + cell - 1) / cell
     val inside = BooleanArray(cols * rows) { index ->
@@ -692,6 +692,9 @@ private const val CELLS_PER_LINE = 8f
 private const val TONE_RADIUS = 3
 private const val TONE_TOLERANCE = 30
 private const val MAX_TONE_CELL = 4
+
+// Larger cells, as those of a shout's big letters, reach over the outline and paint it
+private const val MAX_SHAPE_CELL = 4
 private const val LEFT_EDGE = 1
 private const val TOP_EDGE = 2
 private const val RIGHT_EDGE = 4

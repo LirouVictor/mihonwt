@@ -400,6 +400,20 @@ class BubbleMaskTest {
     }
 
     @Test
+    fun `a shout's large letters don't push the paint over the outline`() {
+        val page = page()
+        val text = block(140f, 110f, 120f, 80f).copy(symHeight = 90f)
+
+        val placed = text.inShape(ellipse, text, width, height, listOf(text), page.pixels())
+
+        val paintedOutside = (70..230).sumOf { y ->
+            (80..320).count { x -> placed.covers(x + 0.5f, y + 0.5f) && !ellipse.contains(x + 0.5f, y + 0.5f) }
+        }
+        assertTrue(placed.covers(200f, 150f))
+        assertEquals(0, paintedOutside)
+    }
+
+    @Test
     fun `only outlines a bubble over dark art`() {
         val page = Array(height) { BooleanArray(width) }
         val text = block(160f, 142f, 80f, 16f)

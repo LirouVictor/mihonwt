@@ -90,6 +90,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - With MangaLens, a small face drawn beside a speech bubble to show who is speaking is no longer painted over.
 - Faces and scribbles read as a few stray letters no longer get a made-up translation.
 - The paint behind a translation no longer spills past the corners of a slanted or pointed speech bubble in raw Japanese manga.
+- Long captions and labels drawn over the art in raw Japanese manga are translated again when Gemini or another language model takes them for noise at first.
+- The paint behind a shout in large letters now follows the outline of its speech bubble, instead of covering parts of it, when one of the bubble fill downloads is in use.
 - Translate the short lines of raw Japanese manga with a single kanji or kana, like "何?", which were left untranslated.
 - Show the new version’s notes on the update screen when GitHub limits how often the app can check for updates, instead of an empty screen.
 - Raw Japanese chapters keep character names spelled one way, as the series’ English chapters spell them, and no longer fill the glossary with made-up names.
