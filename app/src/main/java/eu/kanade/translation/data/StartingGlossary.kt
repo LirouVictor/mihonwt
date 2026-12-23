@@ -32,6 +32,38 @@ fun isGlossaryTerm(term: String, isWord: (String) -> Boolean): Boolean =
     term.any(Char::isLetter) && term.none { it in BRACKETS } && (' ' in term || !isWord(term))
 
 /**
+ * Returns which of the [terms] a language model gave for [texts] to add to the series' glossary, which [known] is. A term
+ * not in the texts, however capitalized and spaced, was given already translated, or with its translation first. One
+ * translated to a sentence is a line of speech, and a lone kanji is also part of other words.
+ */
+fun newTerms(terms: Map<String, String>, texts: List<String>, known: Map<String, String>): Map<String, String> {
+    fun letters(text: String) = text.filter(Char::isLetterOrDigit).lowercase()
+    val read = letters(texts.joinToString(""))
+    return terms.filter { (term, translation) ->
+        val isSentence = translation.isBlank() || translation.last() in SENTENCE_ENDS
+        val spelling = letters(term)
+        spelling.length > 1 && spelling in read && !isSentence && !isOtherName(term, translation, known)
+    }
+}
+
+/**
+ * Whether [translation] is the wrong part of a name [known] in full, or all of it, as models give 虎杖 as "Yuji" where
+ * 虎杖悠仁 is "Yuji Itadori": the family name comes first in Japanese and last in letters.
+ */
+private fun isOtherName(term: String, translation: String, known: Map<String, String>): Boolean =
+    term.any(Char::isCjk) && known.any { (fullTerm, fullName) ->
+        val isFirst = fullTerm.startsWith(term)
+        val isLast = fullTerm.endsWith(term)
+        fullTerm != term &&
+            (isFirst || isLast) &&
+            (
+                fullName == translation ||
+                    (isFirst && fullName.startsWith("$translation ")) ||
+                    (isLast && fullName.endsWith(" $translation"))
+                )
+    }
+
+/**
  * Returns [glossary] with each romanized word its Japanese terms translate to spelled without long vowels where one of the
  * [termsInLetters] does so, as "Satoru Gojou", AniList's spelling of 五条悟, becomes "Satoru Gojo" in a series whose
  * English chapters wrote "Gojo".
@@ -56,5 +88,7 @@ private val DOUBLED_VOWEL = Regex("([aeiou])\\1")
 
 // Language models add who a nickname stands for in brackets, as "Yooji (Yuuji Itadori)", which no text spells so
 private const val BRACKETS = "()（）"
+
+private const val SENTENCE_ENDS = ".!?…"
 
 private const val MIN_PART_LETTERS = 3

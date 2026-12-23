@@ -85,6 +85,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Shouts, captions and titles drawn over the art without a speech bubble are now found and translated in raw Japanese manga, leaving sound effects as they are. This needs a one-time download of about 11 MB.
 - Speech bubbles that Gemini or another language model takes for noise are sent once more, instead of being left out of the translation.
 - Names and special terms of raw Japanese manga are now remembered from one chapter to the next, instead of being looked up again and sometimes translated in different ways.
+- The list of names and terms of a series no longer keeps some of them the wrong way round, with the translation in place of the original.
 - Hair, hatching and other strokes of the art are no longer taken for text and covered with a made-up translation in raw Japanese manga.
 - With MangaLens, a small face drawn beside a speech bubble to show who is speaking is no longer painted over.
 - Faces and scribbles read as a few stray letters no longer get a made-up translation.

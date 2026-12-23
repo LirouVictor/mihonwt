@@ -430,6 +430,7 @@ abstract class LanguageModelTranslator(
             - Japanese rarely says who does what, or whether someone is a man or a woman: tell it from the context and the page images, and keep it consistent with the replies.
             - Lines ending in じゃないか, じゃない? or んじゃない usually assert or suggest something ("isn't it...?" means "it is"): don't turn them into plain negations.
             - Give the same word, as 犯人, the same translation, and each name the same spelling, all through the chapter.
+            - Each term of the glossary is the Japanese text itself, in kanji or kana and never already translated, followed by its translation, as {"虎杖":"Itadori"}. Give only names and words of the series' world, not everyday words such as 貴様 or 新人.
             - Numbers set sideways inside vertical text often lose digits in OCR, as 100 read as 0 or 50 as 5: read them from the page image, and never invent units or digits the page doesn't show.
         """.trimIndent()
 
