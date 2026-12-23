@@ -80,19 +80,27 @@ class MissingBlocksTest {
                 block("colamanga.com").copy(bubble = inBubble),
                 block("リリバリリリリーリバリ").copy(bubble = inBubble, isOverArt = true),
                 block("etee\nT").copy(bubble = inBubble),
+                block("Δ非").copy(bubble = inBubble),
+                block("ちょー").copy(bubble = inBubble),
+                block("WHAT?!").copy(bubble = inBubble),
             ),
         )
         val model = Skipper(
             listOf(
-                """{"001.jpg":{"0":"RTMTH","1":"RTMTH","2":"RTMTH","3":"RTMTH","4":"RTMTH"}}""",
-                """{"001.jpg":{"0":"I"}}""",
+                """{"001.jpg":{"0":"RTMTH","1":"RTMTH","2":"RTMTH","3":"RTMTH","4":"RTMTH",
+                    |"5":"RTMTH","6":"RTMTH","7":"RTMTH"}}
+                """.trimMargin(),
+                """{"001.jpg":{"0":"I","6":"A","7":"B"}}""",
             ),
         )
 
         model.translate(mapOf("001.jpg" to page), "Series", emptyMap(), emptyMap(), {}, null)
 
-        assertEquals("""{"001.jpg":{"0":"全否定はできないけど"}}""", model.inputs[1])
-        assertEquals(listOf("I"), page.blocks.map { it.translation })
+        assertEquals(
+            """{"001.jpg":{"0":"全否定はできないけど","6":"ちょー","7":"WHAT?!"}}""",
+            model.inputs[1],
+        )
+        assertEquals(listOf("I", "A", "B"), page.blocks.map { it.translation })
     }
 
     @Test
