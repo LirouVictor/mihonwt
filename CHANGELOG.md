@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 ### Added
 - Read raw Japanese manga with a new reader option made for Japanese bubbles, which reads lines the other readers miss. With it, DeepL and the offline translator translate from Japanese, the series glossary keeps names consistent, and the English-only text fixes and review are skipped.
+- Read English manga with ML Kit and PP-OCRv6 together: the quick one reads the page and the careful one reads again only the speech bubbles that seem to have come out wrong.
 - Read raw Japanese manga with Hayai, an optional reader that makes fewer mistakes and keeps numbers whole, but takes longer and a larger first download.
 - Choose what fills the speech bubbles: the app itself, as before, or one of three optional downloads that follow each bubble's outline, which helps with see-through bubbles. The chapter's translation menu shows how long the chosen one took.
 - Choose the manga's language, English or Japanese, in the translation settings, which then show only the readers for it.
@@ -61,6 +62,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Use Material3 ModalBottomSheet instead of a vendored one for phones in AdaptiveSheet ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Improved
+- PP-OCRv6 now reads each speech bubble on its own instead of the whole page.
 - Translation settings are grouped into basic, automatic, appearance and advanced, each option has a short description in its list, and quick setups show which one is in use and ask before changing settings.
 - Translated text over the art outside speech bubbles now sits on a blurred, lightened or darkened copy of the art instead of a flat box, so the drawing stays visible and the original lettering disappears.
 - Translations stay inside speech bubbles drawn with dashed or see-through outlines, which they used to spill out of, and a see-through bubble is blurred inside its outline.
@@ -80,6 +82,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Remove the "Refresh library covers" advanced setting, since a library update with "Automatically refresh metadata" turned on does the same ([@AntsyLich](https://github.com/AntsyLich))
 
 ### Fixed
+- Shouts, captions and titles drawn over the art without a speech bubble are now found and translated in raw Japanese manga, leaving sound effects as they are. This needs a one-time download of about 11 MB.
+- Speech bubbles that Gemini or another language model takes for noise are sent once more, instead of being left out of the translation.
 - The paint behind a translation no longer spills past the corners of a slanted or pointed speech bubble in raw Japanese manga.
 - Translate the short lines of raw Japanese manga with a single kanji or kana, like "何?", which were left untranslated.
 - Show the new version’s notes on the update screen when GitHub limits how often the app can check for updates, instead of an empty screen.

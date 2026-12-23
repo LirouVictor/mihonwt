@@ -1,5 +1,6 @@
 package eu.kanade.translation.translator
 
+import eu.kanade.translation.model.Area
 import eu.kanade.translation.model.PageTranslation
 import eu.kanade.translation.model.TranslationBlock
 import kotlinx.coroutines.runBlocking
@@ -67,6 +68,29 @@ class MissingBlocksTest {
         assertEquals(listOf("U"), pages.getValue("002.jpg").blocks.map { it.translation })
         assertEquals("""{"001.jpg":{"1":"い"}}""", model.inputs[1])
         assertEquals(setOf("001.jpg"), model.images[1])
+    }
+
+    @Test
+    fun `asks again for a bubble taken for noise, but not for art or a site link`() = runBlocking {
+        val inBubble = listOf(Area(0f, 0f, 20f, 20f))
+        val page = PageTranslation(
+            blocks = mutableListOf(
+                block("い").copy(bubble = inBubble),
+                block("ろ"),
+                block("colamanga.com").copy(bubble = inBubble),
+            ),
+        )
+        val model = Skipper(
+            listOf(
+                """{"001.jpg":{"0":"RTMTH","1":"RTMTH","2":"RTMTH"}}""",
+                """{"001.jpg":{"0":"I"}}""",
+            ),
+        )
+
+        model.translate(mapOf("001.jpg" to page), "Series", emptyMap(), emptyMap(), {}, null)
+
+        assertEquals("""{"001.jpg":{"0":"い"}}""", model.inputs[1])
+        assertEquals(listOf("I"), page.blocks.map { it.translation })
     }
 
     @Test

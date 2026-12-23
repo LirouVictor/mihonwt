@@ -73,7 +73,8 @@ abstract class LanguageModelTranslator(
         val pageImages = images.filterKeys { it in pages }
         var output = request(systemPrompt, input.toString(), pageImages, onRetry)
         // Models now and then skip blocks, which would stay untranslated, so those alone are asked again: a smaller
-        // request is answered more surely, and the blocks already translated keep their answer
+        // request is answered more surely, and the blocks already translated keep their answer. The same goes for a bubble
+        // taken for noise, as when a model puts part of a sentence in the bubble before and drops the rest
         val missing = missingBlocks(pages, output)
         if (missing.isNotEmpty()) {
             val missingInput = buildJsonObject {
@@ -239,11 +240,21 @@ abstract class LanguageModelTranslator(
         return parseReply(reply) ?: throw InvalidReplyException(name, reply)
     }
 
-    /** Returns the indices of the blocks of each page of [pages] that [output] has no translation for. */
+    /**
+     * Returns the indices of the blocks of each page of [pages] that [output] has no translation for, or marks as noise
+     * though they are in a bubble and hold no site link.
+     */
     private fun missingBlocks(pages: Map<String, PageTranslation>, output: JsonObject): Map<String, List<Int>> {
         return pages.mapValues { (name, page) ->
             val translations = output[name] as? JsonObject
-            page.blocks.indices.filter { (translations?.get(it.toString()) as? JsonPrimitive)?.contentOrNull == null }
+            page.blocks.indices.filter { i ->
+                val translation = (translations?.get(i.toString()) as? JsonPrimitive)?.contentOrNull
+                    ?: return@filter true
+                val block = page.blocks[i]
+                translation.contains(WATERMARK_PLACEHOLDER) &&
+                    block.bubble.isNotEmpty() &&
+                    !SITE_LINK.containsMatchIn(block.text)
+            }
         }.filterValues { it.isNotEmpty() }
     }
 
@@ -275,6 +286,7 @@ abstract class LanguageModelTranslator(
 
     private companion object {
         private const val WATERMARK_PLACEHOLDER = "RTMTH"
+        private val SITE_LINK = Regex("""https?:|www\.|[a-z0-9]\.[a-z]{2,}""", RegexOption.IGNORE_CASE)
 
         // Page names are file names, which never start with an underscore
         private const val GLOSSARY_KEY = "_glossary"

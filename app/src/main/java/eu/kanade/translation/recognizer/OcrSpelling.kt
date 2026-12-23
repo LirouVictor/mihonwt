@@ -63,6 +63,12 @@ class OcrSpelling(private val ranks: Map<String, Int>) {
     /** Whether [word] is English. */
     fun isWord(word: String): Boolean = word.key() in ranks
 
+    /** Whether [text] has a word that is neither English nor in [known], as OCR's misreadings mostly are. */
+    fun looksMisread(text: String, known: Set<String>): Boolean = WORD.findAll(text.joinBrokenWords(known, emptySet()))
+        // Possessives aren't in the word list
+        .map { it.value.replace(POSSESSIVE, "").key() }
+        .any { isCheckable(it) && it !in ranks && it !in known }
+
     /** Returns the words of [text] that aren't English, in capitals without apostrophes. */
     fun unknownWords(text: String): Set<String> = WORD.findAll(text)
         .map { it.value.key() }
@@ -206,6 +212,7 @@ class OcrSpelling(private val ranks: Map<String, Int>) {
         private const val NAME_RANK = -1
         private const val VOWELS = "AEIOU"
         private val WORD = Regex("""[\p{L}\d'’]+""")
+        private val POSSESSIVE = Regex("['’][sS]$")
         private val LINE_BROKEN_WORD = Regex("""(\p{L}+)\n(\p{L}+)""")
 
         // What OCR read, and the letters lettering it misreads that way, from misreadings seen on real pages

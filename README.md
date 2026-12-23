@@ -91,7 +91,8 @@ configured language model. Download pages and models beforehand and disconnect i
 
 ### Improve recognition
 
-* **Wrong words** — Try PP-OCRv6 (about 31 MB on first use) with the local detector. For manga lettering,
+* **Wrong words** — Try ML Kit + PP-OCRv6 (about 31 MB on first use), which rereads only the bubbles that seem
+  misread, or PP-OCRv6 alone, more accurate but slower. Both work best with the local detector. For manga lettering,
   ML Kit + Baberu rereads detected bubbles after a first download of about 158 MB. It requires the local detector.
 * **Japanese raws** — Choose **Japanese** under **Manga language**. The charspot reader reads each bubble whole, in
   reading order and without furigana. On a test chapter, a larger Gemini model (flash rather than flash-lite)
@@ -156,7 +157,8 @@ MihonWT builds like Mihon: `./gradlew assembleRelease` with JDK 21 and the Andro
 * [Baberu OCR](https://huggingface.co/genshiai-daichi/baberu-ocr) for rereading manga lettering.
 * [manga-ocr-charspot](https://huggingface.co/muscgab/manga-ocr-charspot-small) by muscgab for reading Japanese
   bubbles (code Apache-2.0; weights CC BY-NC-SA 4.0, non-commercial use only), with ogkalu's detector downloaded to
-  find Japanese captions and [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) by Kellenok to read
+  find Japanese captions, [AnimeText](https://huggingface.co/deepghs/AnimeText_yolo) by deepghs (GPL-3.0) to find
+  lettering outside bubbles and [PP-OCRv6_manga](https://huggingface.co/Kellenok/PP-OCRv6_manga) by Kellenok to read
   their numbers again.
 * [Hayai OCR](https://huggingface.co/JustANormalTinkerer/hayai-ocr-v2.7-supernova) by JustANormalTinkerer, an optional
   Japanese reader.

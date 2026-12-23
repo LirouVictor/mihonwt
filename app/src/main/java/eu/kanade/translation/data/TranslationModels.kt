@@ -10,6 +10,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.translation.TranslationNotifier
+import eu.kanade.translation.recognizer.AnimeTextDetector
 import eu.kanade.translation.recognizer.BaberuOcr
 import eu.kanade.translation.recognizer.BubbleSegmenter
 import eu.kanade.translation.recognizer.CharspotOcr
@@ -47,8 +48,8 @@ data class DownloadedModel(
 )
 
 /**
- * The models the app downloads, PP-OCRv6 and its manga version, Baberu, manga-ocr-charspot, Hayai, ogkalu's detector,
- * those that outline bubbles and ML Kit's offline languages, with when each was last used, so those left unused can be
+ * The models the app downloads, PP-OCRv6 and its manga version, Baberu, manga-ocr-charspot, Hayai, ogkalu's and
+ * AnimeText detectors, those that outline bubbles and ML Kit's offline languages, with when each was last used, so those left unused can be
  * deleted. The bubble detector comes with the app and can't be.
  */
 @Inject
@@ -60,7 +61,7 @@ class TranslationModels(
 ) {
 
     suspend fun downloaded(): List<DownloadedModel> = withContext(Dispatchers.IO) {
-        listOfNotNull(paddle(), baberu(), charspot(), hayai(), mangaDigits(), ogkalu()) +
+        listOfNotNull(paddle(), baberu(), charspot(), hayai(), mangaDigits(), ogkalu(), animeText()) +
             BubbleFill.entries.mapNotNull(::bubbleFill) +
             offlineLanguages()
     }
@@ -74,6 +75,8 @@ class TranslationModels(
     fun markHayaiUsed() = markUsed(HAYAI)
 
     fun markOgkaluUsed() = markUsed(OGKALU)
+
+    fun markAnimeTextUsed() = markUsed(ANIME_TEXT)
 
     fun markBubbleFillUsed(fill: BubbleFill) = markUsed(BUBBLE_FILL_PREFIX + fill.name)
 
@@ -90,6 +93,7 @@ class TranslationModels(
             key == CHARSPOT -> CharspotOcr.delete(context)
             key == HAYAI -> HayaiOcr.delete(context)
             key == OGKALU -> OgkaluDetector.delete(context)
+            key == ANIME_TEXT -> AnimeTextDetector.delete(context)
             key == MANGA_DIGITS -> PaddleOcr.delete(context, PaddleModels.MANGA)
             key.startsWith(BUBBLE_FILL_PREFIX) -> when (BubbleFill.valueOf(key.removePrefix(BUBBLE_FILL_PREFIX))) {
                 BubbleFill.APP -> Unit
@@ -135,7 +139,7 @@ class TranslationModels(
             name = context.stringResource(WTMR.strings.ocr_engine_pp_ocr),
             bytes = bytes,
             bytesEstimated = false,
-            inUse = preferences.ocrEngine.get() == OcrEngine.PP_OCR,
+            inUse = preferences.ocrEngine.get() in setOf(OcrEngine.PP_OCR, OcrEngine.ML_KIT_PP_OCR),
             lastUsed = lastUsed(PP_OCR),
         )
     }
@@ -205,6 +209,19 @@ class TranslationModels(
         )
     }
 
+    private fun animeText(): DownloadedModel? {
+        val bytes = AnimeTextDetector.downloadedBytes(context)
+        if (bytes == 0L) return null
+        return DownloadedModel(
+            key = ANIME_TEXT,
+            name = context.stringResource(WTMR.strings.translation_model_anime_text),
+            bytes = bytes,
+            bytesEstimated = false,
+            inUse = preferences.ocrEngine.get() in setOf(OcrEngine.CHARSPOT, OcrEngine.HAYAI),
+            lastUsed = lastUsed(ANIME_TEXT),
+        )
+    }
+
     private fun bubbleFill(fill: BubbleFill): DownloadedModel? {
         val bytes = when (fill) {
             BubbleFill.APP -> 0L
@@ -262,6 +279,7 @@ class TranslationModels(
         private const val CHARSPOT = "charspot"
         private const val HAYAI = "hayai"
         private const val OGKALU = "ogkalu"
+        private const val ANIME_TEXT = "anime_text"
         private const val MANGA_DIGITS = "pp_ocr_manga"
         private const val BUBBLE_FILL_PREFIX = "bubble_fill_"
         private const val OFFLINE_PREFIX = "mlkit_translate_"

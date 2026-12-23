@@ -40,6 +40,12 @@ class PaddleOcrTest {
     }
 
     @Test
+    fun `a bubble is read as enlarged as its page`() {
+        assertEquals(192 to 320, detectorInputSize(200, 310, detectorScale(1200, 1885)))
+        assertEquals(384 to 576, detectorInputSize(200, 310, detectorScale(400, 590)))
+    }
+
+    @Test
     fun `each patch of text is a line grown back to its letters and more for the crop`() {
         val width = 40
         val height = 20

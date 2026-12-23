@@ -90,7 +90,9 @@
     <string name="pref_ocr_engine">Quem lê o texto</string>
     <string name="ocr_engine_ml_kit">ML Kit</string>
     <string name="ocr_engine_pp_ocr">PP-OCRv6</string>
+    <string name="ocr_engine_ml_kit_pp_ocr">ML Kit + PP-OCRv6</string>
     <string name="ocr_engine_ml_kit_summary">Rápido, mas erra mais em letra de quadrinhos.</string>
+    <string name="ocr_engine_ml_kit_pp_ocr_summary">Rápido: o PP-OCRv6 relê só os balões que parecem ter saído errados. Precisa do detector. Baixa 31 MB.</string>
     <string name="ocr_engine_pp_ocr_summary">Erra bem menos que o ML Kit, porém é mais lento. Baixa 31 MB.</string>
     <string name="translation_pp_ocr_downloading">Baixando o PP-OCRv6 (cerca de 31 MB)…</string>
     <string name="translation_ocr_unavailable">PP-OCRv6 indisponível, lendo com o ML Kit: %1$s</string>
@@ -108,6 +110,8 @@
     <string name="translation_hayai_unavailable">Hayai OCR indisponível, lendo com o ML Kit: %1$s</string>
     <string name="translation_ogkalu_downloading">Baixando o detector de legendas em japonês (cerca de 11 MB)…</string>
     <string name="translation_ogkalu_unavailable">Detector de legendas em japonês indisponível, achando balões com o detector de sempre: %1$s</string>
+    <string name="translation_anime_text_downloading">Baixando o detector de textos em japonês fora de balões (cerca de 11 MB)…</string>
+    <string name="translation_anime_text_unavailable">Detector de textos em japonês fora de balões indisponível, esses textos ficam como estão: %1$s</string>
     <string name="translation_manga_digits_downloading">Baixando o leitor de números em texto japonês (cerca de 23 MB)…</string>
     <string name="translation_manga_digits_unavailable">Leitor de números em texto japonês indisponível, mantendo os números como lidos: %1$s</string>
     <string name="pref_bubble_finder">Quem encontra os balões</string>
@@ -157,6 +161,7 @@
     <string name="translation_model_charspot">manga-ocr-charspot (balões em japonês)</string>
     <string name="translation_model_hayai">Hayai OCR (balões em japonês)</string>
     <string name="translation_model_ogkalu">Detector ogkalu (legendas em japonês)</string>
+    <string name="translation_model_anime_text">Detector AnimeText (textos em japonês fora de balões)</string>
     <string name="translation_model_manga_digits">PP-OCRv6 mangá (números em japonês)</string>
     <string name="translation_model_offline">Tradutor offline: %1$s</string>
     <string name="translation_model_size_about">cerca de %1$s</string>

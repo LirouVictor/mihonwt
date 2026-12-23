@@ -98,6 +98,7 @@ data object SettingsTranslationScreen : SearchableSettings {
 
         val engineNames = mapOf(
             OcrEngine.ML_KIT to stringResource(WTMR.strings.ocr_engine_ml_kit),
+            OcrEngine.ML_KIT_PP_OCR to stringResource(WTMR.strings.ocr_engine_ml_kit_pp_ocr),
             OcrEngine.PP_OCR to stringResource(WTMR.strings.ocr_engine_pp_ocr),
             OcrEngine.BABERU to stringResource(WTMR.strings.ocr_engine_baberu),
             OcrEngine.CHARSPOT to stringResource(WTMR.strings.ocr_engine_charspot),
@@ -272,6 +273,8 @@ data object SettingsTranslationScreen : SearchableSettings {
                         entries = engineNames.filterKeys { SourceLanguage.readBy(it) == source },
                         descriptions = mapOf(
                             OcrEngine.ML_KIT to stringResource(WTMR.strings.ocr_engine_ml_kit_summary),
+                            OcrEngine.ML_KIT_PP_OCR to
+                                stringResource(WTMR.strings.ocr_engine_ml_kit_pp_ocr_summary),
                             OcrEngine.PP_OCR to stringResource(WTMR.strings.ocr_engine_pp_ocr_summary),
                             OcrEngine.BABERU to stringResource(WTMR.strings.ocr_engine_baberu_summary),
                             OcrEngine.CHARSPOT to stringResource(WTMR.strings.ocr_engine_charspot_summary),

@@ -1,6 +1,8 @@
 package eu.kanade.translation.recognizer
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class OcrSpellingTest {
@@ -103,5 +105,14 @@ class OcrSpellingTest {
     fun `names broken across lines are joined when seen whole`() {
         assertEquals("IT'S TAKA\nKURA!", spelling.fix("IT'S TAKA\nKURA!"))
         assertEquals("IT'S TAKAKURA!", spelling.fix("IT'S TAKA\nKURA!", seen = setOf("TAKAKURA")))
+    }
+
+    @Test
+    fun `text with a word neither English nor known seems misread`() {
+        assertTrue(spelling.looksMisread("OPEN THE PREARY", emptySet()))
+        assertFalse(spelling.looksMisread("OPEN THE CHAIN", emptySet()))
+        assertTrue(spelling.looksMisread("TAKAKURA SAID NO", emptySet()))
+        assertFalse(spelling.looksMisread("TAKAKURA SAID NO", setOf("TAKAKURA")))
+        assertFalse(spelling.looksMisread("EVERYONE'S TAL-\nKING", emptySet()))
     }
 }

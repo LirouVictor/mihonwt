@@ -90,7 +90,9 @@
     <string name="pref_ocr_engine">Who reads the text</string>
     <string name="ocr_engine_ml_kit">ML Kit</string>
     <string name="ocr_engine_pp_ocr">PP-OCRv6</string>
+    <string name="ocr_engine_ml_kit_pp_ocr">ML Kit + PP-OCRv6</string>
     <string name="ocr_engine_ml_kit_summary">Fast, but misreads comic lettering more often.</string>
+    <string name="ocr_engine_ml_kit_pp_ocr_summary">Fast, with PP-OCRv6 reading again only the bubbles that seem misread. Needs the detector. Downloads 31 MB.</string>
     <string name="ocr_engine_pp_ocr_summary">Misreads far less than ML Kit, but is slower. Downloads 31 MB.</string>
     <string name="translation_pp_ocr_downloading">Downloading PP-OCRv6 (about 31 MB)…</string>
     <string name="translation_ocr_unavailable">PP-OCRv6 unavailable, reading with ML Kit: %1$s</string>
@@ -108,6 +110,8 @@
     <string name="translation_hayai_unavailable">Hayai OCR unavailable, reading with ML Kit: %1$s</string>
     <string name="translation_ogkalu_downloading">Downloading the detector for Japanese captions (about 11 MB)…</string>
     <string name="translation_ogkalu_unavailable">Detector for Japanese captions unavailable, finding bubbles with the usual detector: %1$s</string>
+    <string name="translation_anime_text_downloading">Downloading the detector for Japanese text outside bubbles (about 11 MB)…</string>
+    <string name="translation_anime_text_unavailable">Detector for Japanese text outside bubbles unavailable, leaving that text as drawn: %1$s</string>
     <string name="translation_manga_digits_downloading">Downloading the reader for numbers in Japanese text (about 23 MB)…</string>
     <string name="translation_manga_digits_unavailable">Reader for numbers in Japanese text unavailable, keeping numbers as read: %1$s</string>
     <string name="pref_bubble_finder">Who finds the bubbles</string>
@@ -157,6 +161,7 @@
     <string name="translation_model_charspot">manga-ocr-charspot (Japanese bubbles)</string>
     <string name="translation_model_hayai">Hayai OCR (Japanese bubbles)</string>
     <string name="translation_model_ogkalu">ogkalu detector (Japanese captions)</string>
+    <string name="translation_model_anime_text">AnimeText detector (Japanese text outside bubbles)</string>
     <string name="translation_model_manga_digits">PP-OCRv6 manga (numbers in Japanese)</string>
     <string name="translation_model_offline">Offline translator: %1$s</string>
     <string name="translation_model_size_about">about %1$s</string>
