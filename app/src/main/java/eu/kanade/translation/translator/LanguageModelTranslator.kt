@@ -242,7 +242,7 @@ abstract class LanguageModelTranslator(
 
     /**
      * Returns the indices of the blocks of each page of [pages] that [output] has no translation for, or marks as noise
-     * though they are in a bubble and hold no site link.
+     * though they are in a bubble and hold a sentence rather than a site link.
      */
     private fun missingBlocks(pages: Map<String, PageTranslation>, output: JsonObject): Map<String, List<Int>> {
         return pages.mapValues { (name, page) ->
@@ -254,6 +254,7 @@ abstract class LanguageModelTranslator(
                 translation.contains(WATERMARK_PLACEHOLDER) &&
                     block.bubble.isNotEmpty() &&
                     !block.isOverArt &&
+                    block.text.count(Char::isLetter) >= MIN_REASKED_LETTERS &&
                     !SITE_LINK.containsMatchIn(block.text)
             }
         }.filterValues { it.isNotEmpty() }
@@ -287,6 +288,9 @@ abstract class LanguageModelTranslator(
 
     private companion object {
         private const val WATERMARK_PLACEHOLDER = "RTMTH"
+
+        // Faces and scribbles OCR read as text gave up to 8 letters, and models make up a line for them when asked again
+        private const val MIN_REASKED_LETTERS = 10
         private val SITE_LINK = Regex("""https?:|www\.|[a-z0-9]\.[a-z]{2,}""", RegexOption.IGNORE_CASE)
 
         // Page names are file names, which never start with an underscore

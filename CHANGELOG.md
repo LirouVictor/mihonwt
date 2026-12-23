@@ -86,6 +86,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Speech bubbles that Gemini or another language model takes for noise are sent once more, instead of being left out of the translation.
 - Hair, hatching and other strokes of the art are no longer taken for text and covered with a made-up translation in raw Japanese manga.
 - With MangaLens, a small face drawn beside a speech bubble to show who is speaking is no longer painted over.
+- Faces and scribbles read as a few stray letters no longer get a made-up translation.
 - The paint behind a translation no longer spills past the corners of a slanted or pointed speech bubble in raw Japanese manga.
 - Translate the short lines of raw Japanese manga with a single kanji or kana, like "何?", which were left untranslated.
 - Show the new version’s notes on the update screen when GitHub limits how often the app can check for updates, instead of an empty screen.
