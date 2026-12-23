@@ -83,6 +83,7 @@ import eu.kanade.translation.recognizer.grownIntoBubble
 import eu.kanade.translation.recognizer.inBubble
 import eu.kanade.translation.recognizer.inReadingOrder
 import eu.kanade.translation.recognizer.inShape
+import eu.kanade.translation.recognizer.isArtwork
 import eu.kanade.translation.recognizer.isCjk
 import eu.kanade.translation.recognizer.isCorrectionOf
 import eu.kanade.translation.recognizer.isSpeechOverArt
@@ -1732,7 +1733,7 @@ class ChapterTranslator(
     }
 
     /**
-     * Returns the word [reader] reads in [box], on line [line], or null when it reads nothing there. A number in it is
+     * Returns the word [reader] reads in [box], on line [line], or null when it reads no text there. A number in it is
      * read again by [digitReader], whose digits it takes where the reader lost some.
      */
     private fun readBox(
@@ -1744,7 +1745,7 @@ class ChapterTranslator(
         times: Times,
     ): Word? {
         val reading = readAround(page, box) { reader.read(it) }
-        if (reading.text.isBlank()) return null
+        if (reading.text.isBlank() || reading.isArtwork(box)) return null
         val text = if (digitReader != null && reading.text.any { it in '0'..'9' }) {
             val rereadStart = TimeSource.Monotonic.markNow()
             val other = readAround(page, box) { readingOrderText(digitReader.read(it)) }

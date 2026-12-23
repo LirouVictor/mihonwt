@@ -253,6 +253,7 @@ abstract class LanguageModelTranslator(
                 val block = page.blocks[i]
                 translation.contains(WATERMARK_PLACEHOLDER) &&
                     block.bubble.isNotEmpty() &&
+                    !block.isOverArt &&
                     !SITE_LINK.containsMatchIn(block.text)
             }
         }.filterValues { it.isNotEmpty() }

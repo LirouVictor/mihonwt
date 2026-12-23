@@ -78,11 +78,12 @@ class MissingBlocksTest {
                 block("い").copy(bubble = inBubble),
                 block("ろ"),
                 block("colamanga.com").copy(bubble = inBubble),
+                block("ミもー").copy(bubble = inBubble, isOverArt = true),
             ),
         )
         val model = Skipper(
             listOf(
-                """{"001.jpg":{"0":"RTMTH","1":"RTMTH","2":"RTMTH"}}""",
+                """{"001.jpg":{"0":"RTMTH","1":"RTMTH","2":"RTMTH","3":"RTMTH"}}""",
                 """{"001.jpg":{"0":"I"}}""",
             ),
         )

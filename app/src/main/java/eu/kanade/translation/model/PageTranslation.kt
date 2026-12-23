@@ -41,6 +41,8 @@ data class TranslationBlock(
     val background: Int? = null,
     /** The box a detector found around the bubble holding the text, which may be clear and show the art. */
     val outline: Area? = null,
+    /** Whether a detector found this text outside any bubble, where it may be strokes of the art taken for text. */
+    val isOverArt: Boolean = false,
 ) {
     /**
      * The rest of this block's text, on the next piece of a strip cut through it. This block then holds the whole text,
